@@ -118,3 +118,22 @@ values ('media', 'media', true)
 on conflict (id) do nothing;
 -- Uploads are written by the server with the service-role key; the bucket is public-read
 -- so images and videos can be shown in the app and published to social networks.
+
+-- The sign-up trigger must not be callable through the API
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+
+-- Users may upload into their own folder (used when no service-role key is configured)
+drop policy if exists "users upload own media" on storage.objects;
+create policy "users upload own media" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "users manage own media" on storage.objects;
+create policy "users manage own media" on storage.objects
+  for update to authenticated
+  using (bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "users delete own media" on storage.objects;
+create policy "users delete own media" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text);
