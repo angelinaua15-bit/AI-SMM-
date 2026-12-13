@@ -90,6 +90,18 @@ export const TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
   },
 ];
 
+/** Same tools in the Responses API format. */
+export const RESPONSE_TOOLS: OpenAI.Responses.FunctionTool[] = TOOLS.map((t) => {
+  const fn = (t as OpenAI.Chat.Completions.ChatCompletionFunctionTool).function;
+  return {
+    type: "function",
+    name: fn.name,
+    description: fn.description ?? null,
+    parameters: (fn.parameters ?? {}) as Record<string, unknown>,
+    strict: false,
+  };
+});
+
 const SIZE: Record<string, string> = {
   "1:1": "1024x1024",
   "4:5": "1024x1536", // closest portrait size supported by GPT Image

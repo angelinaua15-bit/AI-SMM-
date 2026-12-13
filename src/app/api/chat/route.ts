@@ -1,19 +1,26 @@
 import type OpenAI from "openai";
 import { getUser } from "@/lib/supabase/server";
 import { openai, TEXT_MODEL } from "@/lib/ai/openai";
-import { TOOLS, runTool } from "@/lib/ai/tools";
+import { RESPONSE_TOOLS, runTool } from "@/lib/ai/tools";
 import { systemPrompt, greetingInstruction } from "@/lib/ai/prompts";
 import type { Attachment, Profile } from "@/lib/utils";
 
 export const maxDuration = 300;
 
-type Msg = OpenAI.Chat.Completions.ChatCompletionMessageParam;
+type InputItem = OpenAI.Responses.ResponseInputItem;
 type Body = {
   conversationId: string;
   message?: string;
   images?: string[];
   greet?: boolean;
 };
+
+/** Reasoning effort for the text model; "off" sends no reasoning setting at all. */
+function reasoning(): OpenAI.Responses.ResponseCreateParams["reasoning"] {
+  const effort = (process.env.OPENAI_REASONING_EFFORT || "low").toLowerCase();
+  if (effort === "off") return undefined;
+  return { effort: effort as OpenAI.ReasoningEffort };
+}
 
 function summarize(att: Attachment[]): string {
   return att
@@ -59,7 +66,6 @@ export async function POST(req: Request) {
       .limit(40),
   ]);
 
-  // Save the user's message first
   const userImages: Attachment[] = (body.images || []).map((url) => ({ kind: "image", url, source: "upload" }));
   if (!body.greet) {
     if (!body.message?.trim() && !userImages.length) return new Response("Empty", { status: 400 });
@@ -72,30 +78,31 @@ export async function POST(req: Request) {
     });
   }
 
-  const messages: Msg[] = [{ role: "system", content: systemPrompt(profile ?? null) }];
+  // Conversation history as Responses API input
+  const input: InputItem[] = [];
   for (const m of history ?? []) {
     const extra = summarize((m.attachments as Attachment[]) || []);
     const text = [m.content, extra].filter(Boolean).join("\n");
-    if (text) messages.push({ role: m.role as "user" | "assistant", content: text });
+    if (text) input.push({ role: m.role as "user" | "assistant", content: text });
   }
+  let instructions = systemPrompt(profile ?? null);
   if (body.greet) {
     const { count } = await supabase
       .from("messages")
       .select("id", { count: "exact", head: true })
       .eq("user_id", user.id);
-    messages.push({ role: "system", content: greetingInstruction((count ?? 0) === 0) });
+    instructions += "\n\n" + greetingInstruction((count ?? 0) === 0);
+    input.push({ role: "user", content: "(Клієнт щойно відкрив чат. Напиши перше повідомлення.)" });
   } else {
-    const parts: OpenAI.Chat.Completions.ChatCompletionContentPart[] = [
-      { type: "text", text: body.message?.trim() || "Подивись на це фото." },
-      ...userImages.map((a) => ({
-        type: "image_url" as const,
-        image_url: { url: (a as { url: string }).url },
-      })),
-      ...(userImages.length
-        ? [{ type: "text" as const, text: `URL завантажених фото: ${userImages.map((a) => (a as { url: string }).url).join(", ")}` }]
-        : []),
-    ];
-    messages.push({ role: "user", content: parts });
+    const urls = userImages.map((a) => (a as { url: string }).url);
+    input.push({
+      role: "user",
+      content: [
+        { type: "input_text", text: body.message?.trim() || "Подивись на це фото." },
+        ...urls.map((url) => ({ type: "input_image" as const, image_url: url, detail: "auto" as const })),
+        ...(urls.length ? [{ type: "input_text" as const, text: `URL завантажених фото: ${urls.join(", ")}` }] : []),
+      ],
+    });
   }
 
   const encoder = new TextEncoder();
@@ -106,58 +113,49 @@ export async function POST(req: Request) {
       const allAttachments: Attachment[] = [];
 
       try {
+        let nextInput: InputItem[] = input;
+        let previousResponseId: string | undefined;
+
         for (let step = 0; step < 4; step++) {
-          const completion = await openai().chat.completions.create({
+          const events = await openai().responses.create({
             model: TEXT_MODEL,
-            messages,
-            tools: body.greet ? undefined : TOOLS,
+            instructions,
+            input: nextInput,
+            previous_response_id: previousResponseId,
+            tools: body.greet ? undefined : RESPONSE_TOOLS,
+            reasoning: reasoning(),
+            max_output_tokens: 6000,
             stream: true,
-            max_completion_tokens: 4000,
-            // Chat Completions accepts function tools only with reasoning turned off
-            reasoning_effort: "none",
           });
 
           let stepText = "";
-          const calls: Record<number, { id: string; name: string; args: string }> = {};
-          for await (const chunk of completion) {
-            const delta = chunk.choices[0]?.delta;
-            if (!delta) continue;
-            if (delta.content) {
-              stepText += delta.content;
-              send({ type: "text", delta: delta.content });
-            }
-            for (const tc of delta.tool_calls ?? []) {
-              const c = (calls[tc.index] ??= { id: "", name: "", args: "" });
-              if (tc.id) c.id = tc.id;
-              if (tc.function?.name) {
-                c.name = tc.function.name;
-                send({ type: "tool_start", name: c.name });
-              }
-              if (tc.function?.arguments) c.args += tc.function.arguments;
+          const calls: OpenAI.Responses.ResponseFunctionToolCall[] = [];
+          for await (const ev of events) {
+            if (ev.type === "response.output_text.delta") {
+              stepText += ev.delta;
+              send({ type: "text", delta: ev.delta });
+            } else if (ev.type === "response.output_item.added" && ev.item.type === "function_call") {
+              send({ type: "tool_start", name: ev.item.name });
+            } else if (ev.type === "response.output_item.done" && ev.item.type === "function_call") {
+              calls.push(ev.item);
+            } else if (ev.type === "response.completed") {
+              previousResponseId = ev.response.id;
+            } else if (ev.type === "response.failed") {
+              throw new Error(ev.response.error?.message || "Модель не змогла відповісти");
+            } else if (ev.type === "error") {
+              throw new Error(ev.message || "Помилка OpenAI");
             }
           }
           fullText += stepText;
-
-          const callList = Object.values(calls).filter((c) => c.name);
-          if (!callList.length) break;
-
-          messages.push({
-            role: "assistant",
-            content: stepText || null,
-            tool_calls: callList.map((c) => ({
-              id: c.id,
-              type: "function" as const,
-              function: { name: c.name, arguments: c.args },
-            })),
-          });
+          if (!calls.length || !previousResponseId) break;
 
           const results = await Promise.all(
-            callList.map((c) => runTool(c.name, c.args, { supabase, userId: user.id, conversationId })),
+            calls.map((c) => runTool(c.name, c.arguments, { supabase, userId: user.id, conversationId })),
           );
-          results.forEach((r, i) => {
+          nextInput = results.map((r, i) => {
             allAttachments.push(...r.attachments);
             for (const a of r.attachments) send({ type: "attachment", attachment: a });
-            messages.push({ role: "tool", tool_call_id: callList[i].id, content: r.result });
+            return { type: "function_call_output" as const, call_id: calls[i].call_id, output: r.result };
           });
           if (stepText) {
             fullText += "\n\n";
@@ -177,7 +175,6 @@ export async function POST(req: Request) {
           .select("id")
           .single();
 
-        // Title the conversation from the first user message
         let title: string | undefined;
         if (!body.greet && conversation.title === "Новий чат" && body.message) {
           title = body.message.trim().replace(/\s+/g, " ").slice(0, 48);
