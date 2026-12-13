@@ -14,6 +14,10 @@ const ERRORS: Record<string, string> = {
 };
 
 function translate(msg: string) {
+  if (msg.includes("URL and API key") || msg.includes("supabaseUrl") || msg.includes("Invalid URL"))
+    return "Сервіс ще не налаштовано: на сервері немає ключів Supabase. Додайте їх у Vercel і зробіть Redeploy.";
+  if (msg === "timeout" || msg.includes("Failed to fetch"))
+    return "Сервер авторизації не відповідає. Перевірте, що проєкт Supabase активний, і спробуйте ще раз.";
   for (const [k, v] of Object.entries(ERRORS)) if (msg.includes(k)) return v;
   if (msg.toLowerCase().includes("password")) return "Пароль має містити щонайменше 8 символів.";
   return msg;
@@ -34,31 +38,38 @@ export function AuthForm({ mode }: { mode: "login" | "register" | "forgot" }) {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    const supabase = createClient();
     const origin = window.location.origin;
+    // Never spin forever: give up after 25 s with a clear message
+    const timeout = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("timeout")), 25000),
+    );
     try {
+      const supabase = createClient();
       if (mode === "register") {
         if (password.length < 8) throw new Error("password");
-        const { data, error } = await supabase.auth.signUp({
+        const { data, error } = await Promise.race([timeout, supabase.auth.signUp({
           email,
           password,
           options: {
             data: { full_name: name },
             emailRedirectTo: `${origin}/auth/callback?next=/onboarding`,
           },
-        });
+        })]);
         if (error) throw error;
         if (data.session) router.replace("/onboarding");
         else setSent(true);
       } else if (mode === "login") {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await Promise.race([timeout, supabase.auth.signInWithPassword({ email, password })]);
         if (error) throw error;
         router.replace(next);
         router.refresh();
       } else {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: `${origin}/auth/callback?next=/reset-password`,
-        });
+        const { error } = await Promise.race([
+          timeout,
+          supabase.auth.resetPasswordForEmail(email, {
+            redirectTo: `${origin}/auth/callback?next=/reset-password`,
+          }),
+        ]);
         if (error) throw error;
         setSent(true);
       }

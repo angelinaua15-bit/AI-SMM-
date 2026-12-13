@@ -15,10 +15,15 @@ export default function ResetPasswordPage() {
     e.preventDefault();
     if (password.length < 8) return setError("Пароль має містити щонайменше 8 символів.");
     setLoading(true);
-    const { error } = await createClient().auth.updateUser({ password });
-    setLoading(false);
-    if (error) return setError(error.message);
-    router.replace("/app");
+    try {
+      const { error } = await createClient().auth.updateUser({ password });
+      if (error) return setError(error.message);
+      router.replace("/app");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Помилка з'єднання");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
