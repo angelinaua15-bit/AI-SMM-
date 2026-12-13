@@ -5,6 +5,8 @@ import { getUser } from "@/lib/supabase/server";
 export default async function AppHome() {
   const { supabase, user } = await getUser();
   if (!user) redirect("/login");
+  const { data: profile } = await supabase.from("profiles").select("onboarded").eq("id", user.id).single();
+  if (!profile?.onboarded) redirect("/onboarding");
   const { data: latest } = await supabase
     .from("conversations")
     .select("id")

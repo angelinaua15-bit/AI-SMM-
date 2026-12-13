@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/primitives";
 import { AudienceFields, BusinessFields, SocialFields, StyleFields } from "@/components/profile-fields";
-import { updateProfile, type ProfileInput } from "@/app/actions";
+import type { ProfileInput } from "@/lib/profile";
+import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -19,19 +20,29 @@ export function BusinessForm({ initial, email }: { initial: ProfileInput; email:
   const [value, setValue] = useState(initial);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, setPending] = useState(false);
+  const router = useRouter();
   const Fields = TABS[tab].C;
 
-  function save() {
+  async function save() {
     setError(null);
-    start(async () => {
-      const res = await updateProfile(value);
-      if (res?.error) setError(res.error);
-      else {
-        setSaved(true);
-        setTimeout(() => setSaved(false), 2000);
-      }
-    });
+    setPending(true);
+    try {
+      const res = await fetch("/api/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profile: value }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Не вдалося зберегти");
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Помилка з'єднання");
+    } finally {
+      setPending(false);
+    }
   }
 
   return (

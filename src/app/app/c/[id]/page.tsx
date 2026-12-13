@@ -16,8 +16,9 @@ export default async function ChatPage({ params, searchParams }: PageProps<"/app
       .select("id, role, content, attachments, created_at")
       .eq("conversation_id", id)
       .order("created_at", { ascending: true }),
-    supabase.from("profiles").select("business_name").eq("id", user.id).single(),
+    supabase.from("profiles").select("business_name, onboarded").eq("id", user.id).single(),
   ]);
+  if (!profile?.onboarded) redirect("/onboarding");
   if (!conversation) notFound();
 
   return (

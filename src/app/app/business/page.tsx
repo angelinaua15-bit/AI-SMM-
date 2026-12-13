@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { BusinessForm } from "./form";
-import type { ProfileInput } from "@/app/actions";
+import type { ProfileInput } from "@/lib/profile";
 import type { Profile } from "@/lib/utils";
 
 export const metadata = { title: "Мій бізнес" };

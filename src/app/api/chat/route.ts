@@ -113,6 +113,8 @@ export async function POST(req: Request) {
             tools: body.greet ? undefined : TOOLS,
             stream: true,
             max_completion_tokens: 4000,
+            // Chat Completions accepts function tools only with reasoning turned off
+            reasoning_effort: "none",
           });
 
           let stepText = "";

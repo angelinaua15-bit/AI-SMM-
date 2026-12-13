@@ -2,7 +2,7 @@
 
 import { Chip, Input, Label, SocialMark, Textarea } from "@/components/ui/primitives";
 import { SOCIALS } from "@/lib/utils";
-import type { ProfileInput } from "@/app/actions";
+import type { ProfileInput } from "@/lib/profile";
 
 export const NICHES = [
   "Кафе / ресторан", "Салон краси", "Одяг і мода", "Онлайн-школа", "Фітнес і спорт", "Нерухомість",

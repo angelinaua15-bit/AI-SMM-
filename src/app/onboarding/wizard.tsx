@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { Button } from "@/components/ui/primitives";
@@ -11,7 +12,7 @@ import {
   StyleFields,
   emptyProfile,
 } from "@/components/profile-fields";
-import { completeOnboarding, type ProfileInput } from "@/app/actions";
+import type { ProfileInput } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 
 const STEPS = [
@@ -25,17 +26,29 @@ export function OnboardingWizard({ name }: { name: string }) {
   const [step, setStep] = useState(0);
   const [value, setValue] = useState<ProfileInput>({ ...emptyProfile(), full_name: name });
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, setPending] = useState(false);
+  const router = useRouter();
 
   const canNext =
     step === 0 ? value.business_name.trim().length > 1 && value.niche.trim().length > 1 : true;
 
-  function finish() {
+  async function finish() {
     setError(null);
-    start(async () => {
-      const res = await completeOnboarding(value);
-      if (res?.error) setError(res.error);
-    });
+    setPending(true);
+    try {
+      const res = await fetch("/api/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profile: value, complete: true }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Не вдалося зберегти профіль");
+      router.replace(json.redirect || "/app");
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Помилка з'єднання");
+      setPending(false);
+    }
   }
 
   const Fields = [BusinessFields, AudienceFields, SocialFields, StyleFields][step];
