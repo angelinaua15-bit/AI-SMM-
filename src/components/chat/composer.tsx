@@ -101,7 +101,7 @@ export function Composer({ disabled, onSend }: { disabled: boolean; onSend: (tex
           disabled={!canSend}
           className={cn(
             "grid size-10 shrink-0 place-items-center rounded-xl transition",
-            canSend ? "btn-primary text-white" : "bg-white/[0.06] text-white/30",
+            canSend ? "btn-light" : "bg-white/[0.06] text-white/30",
           )}
           aria-label="Надіслати"
         >

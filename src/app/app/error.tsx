@@ -12,14 +12,14 @@ export default function ErrorBoundary({ error, retry }: { error: unknown; retry:
   return (
     <div className="grid min-h-[70vh] flex-1 place-items-center bg-aurora px-6 text-center">
       <div className="glass max-w-md rounded-3xl p-10">
-        <h1 className="font-display text-2xl font-medium text-white">Щось пішло не так</h1>
+        <h1 className="text-3xl font-semibold tracking-[-0.03em] text-white">Щось пішло не так</h1>
         <p className="mt-3 text-white/55">
           Сторінку не вдалося завантажити. Спробуйте ще раз — якщо сайт щойно оновився, це допоможе.
         </p>
         <div className="mt-8 flex justify-center gap-3">
           <button
             onClick={() => (retry ? retry() : window.location.reload())}
-            className="btn-primary inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold text-white"
+            className="btn-light inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold"
           >
             <RotateCcw className="size-4" /> Спробувати ще раз
           </button>

@@ -78,6 +78,10 @@ function ImageCard({ url, prompt, onAction }: { url: string; prompt?: string; on
       {!loaded && <div className="skeleton aspect-[4/5] w-72" />}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
+        ref={(el) => {
+          // The image may finish loading before React attaches onLoad
+          if (el?.complete && el.naturalWidth > 0 && !loaded) setLoaded(true);
+        }}
         src={url}
         alt={prompt || "Згенероване зображення"}
         onLoad={() => setLoaded(true)}
@@ -158,8 +162,8 @@ function VideoCard({ generationId, prompt, aspectRatio }: { generationId: string
     <div className={cn("glass relative overflow-hidden rounded-2xl", vertical ? "aspect-[9/16] max-w-[240px]" : "aspect-video max-w-md")}>
       <div className="skeleton absolute inset-0" />
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-5 text-center">
-        <span className="grid size-12 place-items-center rounded-2xl btn-primary">
-          <Loader2 className="size-5 animate-spin text-white" />
+        <span className="grid size-12 place-items-center rounded-2xl bg-white">
+          <Loader2 className="size-5 animate-spin text-ink-950" />
         </span>
         <div className="text-sm font-semibold text-white">Kling AI створює відео</div>
         <div className="text-xs text-white/50">

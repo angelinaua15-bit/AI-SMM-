@@ -100,7 +100,7 @@ export function Sidebar({
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-[290px] flex-col border-r border-white/[0.06] bg-ink-900/80 backdrop-blur-xl transition-transform md:static md:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 flex w-[290px] flex-col border-r border-white/[0.06] bg-ink-950/90 backdrop-blur-xl transition-transform md:static md:translate-x-0",
           open ? "translate-x-0" : "-translate-x-full",
         )}
       >
@@ -115,7 +115,7 @@ export function Sidebar({
           <button
             onClick={newChat}
             disabled={creating}
-            className="btn-primary flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-white disabled:opacity-60"
+            className="btn-light flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold disabled:opacity-60"
           >
             <Plus className="size-4" /> Новий чат
           </button>
@@ -183,7 +183,7 @@ export function Sidebar({
 
         <div className="border-t border-white/[0.06] p-3">
           <div className="glass-soft flex items-center gap-3 rounded-2xl p-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-champagne/80 to-[#b48a4a] font-display text-sm text-ink-900">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white font-semibold text-sm text-ink-950">
               {business.slice(0, 1).toUpperCase()}
             </span>
             <div className="min-w-0 flex-1">

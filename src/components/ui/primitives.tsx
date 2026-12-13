@@ -3,7 +3,7 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "ghost" | "outline" | "soft";
+  variant?: "primary" | "light" | "ghost" | "outline" | "soft";
   size?: "sm" | "md" | "lg";
   loading?: boolean;
 };
@@ -22,6 +22,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         size === "md" && "h-11 px-5 text-sm",
         size === "lg" && "h-13 px-7 text-[15px]",
         variant === "primary" && "btn-primary text-white",
+        variant === "light" && "btn-light",
         variant === "ghost" && "text-white/70 hover:bg-white/5 hover:text-white",
         variant === "outline" && "border border-white/12 bg-white/[0.02] text-white hover:border-white/25 hover:bg-white/[0.05]",
         variant === "soft" && "bg-white/[0.06] text-white hover:bg-white/[0.1]",
@@ -91,7 +92,7 @@ export function Chip({
       className={cn(
         "rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition",
         active
-          ? "border-glow-blue/70 bg-glow-blue/15 text-white shadow-[0_0_0_3px_rgba(61,123,255,0.12)]"
+          ? "border-white bg-white text-ink-950"
           : "border-white/10 bg-white/[0.03] text-white/65 hover:border-white/25 hover:text-white",
       )}
     >
@@ -104,7 +105,7 @@ export function SocialMark({ mark, className }: { mark: string; className?: stri
   return (
     <span
       className={cn(
-        "grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-ink-600 to-ink-800 text-[11px] font-bold tracking-wide text-white ring-1 ring-white/10",
+        "grid size-10 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-[11px] font-bold tracking-wide text-white ring-1 ring-white/10",
         className,
       )}
     >

@@ -9,10 +9,10 @@ import {
   Lightbulb,
   PenLine,
   Search,
-  Sparkles,
 } from "lucide-react";
 import type { Attachment, ChatMessage } from "@/lib/utils";
 import { MessageBubble } from "@/components/chat/message";
+import { LogoMark } from "@/components/ui/logo";
 import { Composer } from "@/components/chat/composer";
 
 const QUICK = [
@@ -171,11 +171,9 @@ export function ChatView({
         <div className="mx-auto w-full max-w-3xl px-4 py-8 md:px-6">
           {empty && !greet && (
             <div className="animate-fade-up pt-10 text-center">
-              <span className="mx-auto mb-6 grid size-16 place-items-center rounded-2xl btn-primary">
-                <Sparkles className="size-7 text-white" />
-              </span>
-              <h1 className="font-display text-3xl font-medium tracking-tight">
-                <span className="text-gradient">Чим займемося сьогодні?</span>
+              <LogoMark animated className="mx-auto mb-7 size-16" />
+              <h1 className="text-4xl font-semibold tracking-[-0.035em] md:text-5xl">
+                Чим займемося <span className="font-serif-italic font-normal text-accent">сьогодні?</span>
               </h1>
               <p className="mx-auto mt-3 max-w-md text-white/50">
                 Оберіть дію або напишіть своїми словами — я створю контент у стилі вашого бренду.
@@ -187,8 +185,8 @@ export function ChatView({
                     onClick={() => run({ message: prompt })}
                     className="glass group flex items-start gap-3 rounded-2xl p-4 text-left transition hover:-translate-y-0.5 hover:border-white/20"
                   >
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-glow-blue/25 to-glow-violet/20 ring-1 ring-white/10">
-                      <Icon className="size-4 text-white" />
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/[0.07] ring-1 ring-white/10 transition group-hover:bg-white group-hover:text-ink-950">
+                      <Icon className="size-4" />
                     </span>
                     <span>
                       <span className="block text-sm font-semibold text-white">{label}</span>

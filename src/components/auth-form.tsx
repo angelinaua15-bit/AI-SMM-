@@ -83,10 +83,10 @@ export function AuthForm({ mode }: { mode: "login" | "register" | "forgot" }) {
   if (sent) {
     return (
       <div className="glass rounded-3xl p-8 text-center">
-        <span className="mx-auto mb-6 grid size-14 place-items-center rounded-2xl btn-primary">
-          <MailCheck className="size-6 text-white" />
+        <span className="mx-auto mb-6 grid size-14 place-items-center rounded-2xl bg-white">
+          <MailCheck className="size-6 text-ink-950" />
         </span>
-        <h1 className="font-display text-2xl font-medium text-white">Перевірте пошту</h1>
+        <h1 className="text-3xl font-semibold tracking-[-0.03em] text-white">Перевірте пошту</h1>
         <p className="mt-3 text-white/60">
           Ми надіслали лист на <span className="text-white">{email}</span>.{" "}
           {mode === "register" ? "Перейдіть за посиланням, щоб підтвердити акаунт." : "Перейдіть за посиланням, щоб задати новий пароль."}
@@ -106,7 +106,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" | "forgot" }) {
 
   return (
     <div className="animate-fade-up">
-      <h1 className="font-display text-3xl font-medium tracking-tight text-white">{copy.title}</h1>
+      <h1 className="text-4xl font-semibold tracking-[-0.035em] text-white">{copy.title}</h1>
       <p className="mt-2 text-white/55">{copy.sub}</p>
 
       <form onSubmit={submit} className="mt-10 space-y-5">
@@ -152,7 +152,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" | "forgot" }) {
           <div className="rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</div>
         )}
 
-        <Button type="submit" size="lg" loading={loading} className="w-full">
+        <Button type="submit" size="lg" variant="light" loading={loading} className="w-full rounded-2xl">
           {copy.cta}
         </Button>
       </form>

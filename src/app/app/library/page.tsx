@@ -30,7 +30,7 @@ export default async function LibraryPage({ searchParams }: PageProps<"/app/libr
       <div className="mx-auto max-w-6xl px-5 py-8 pt-16 md:px-8 md:pt-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-3xl font-medium tracking-tight text-white">Медіатека</h1>
+            <h1 className="text-4xl font-semibold tracking-[-0.035em] text-white">Медіатека</h1>
             <p className="mt-1 text-white/50">Усі фото та відео, створені для вашого бренду.</p>
           </div>
           <div className="glass-soft flex rounded-xl p-1">
@@ -52,7 +52,7 @@ export default async function LibraryPage({ searchParams }: PageProps<"/app/libr
           <div className="glass mt-10 rounded-3xl p-14 text-center">
             <Images className="mx-auto size-10 text-white/30" />
             <p className="mt-4 text-white/60">Поки що порожньо. Попросіть AI в чаті створити фото чи відео.</p>
-            <Link href="/app" className="btn-primary mt-6 inline-flex h-11 items-center rounded-xl px-5 text-sm font-semibold text-white">
+            <Link href="/app" className="btn-light mt-6 inline-flex h-11 items-center rounded-xl px-5 text-sm font-semibold">
               Перейти в чат
             </Link>
           </div>

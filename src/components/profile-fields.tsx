@@ -1,13 +1,25 @@
 "use client";
 
 import { Chip, Input, Label, SocialMark, Textarea } from "@/components/ui/primitives";
-import { SOCIALS } from "@/lib/utils";
+import { SOCIALS, cn } from "@/lib/utils";
+import { photo, type PhotoKey } from "@/lib/photos";
 import type { ProfileInput } from "@/lib/profile";
 
-export const NICHES = [
-  "Кафе / ресторан", "Салон краси", "Одяг і мода", "Онлайн-школа", "Фітнес і спорт", "Нерухомість",
-  "IT / SaaS", "Медицина", "Хендмейд", "Туризм", "E-commerce", "Послуги / B2B",
-];
+const NICHE_PHOTOS: Record<string, PhotoKey> = {
+  "Кафе / ресторан": "coffeePour",
+  "Салон краси": "pinkCosmetics",
+  "Одяг і мода": "fashionRedBlazer",
+  "Онлайн-школа": "laptopStudy",
+  "Фітнес і спорт": "gymWoman",
+  "Квіти й декор": "flowersTable",
+  "Косметика": "serumDropper",
+  "Блог / експерт": "creatorTripod",
+  "Їжа й доставка": "chefSauce",
+  "IT / SaaS": "typing",
+  "E-commerce": "phonePhoto",
+  "Послуги / B2B": "laptopUse",
+};
+export const NICHES = Object.keys(NICHE_PHOTOS);
 export const GOALS = [
   "Більше продажів", "Зростання підписників", "Впізнаваність бренду", "Залучення та комунікація",
   "Ліди / заявки", "Запуск нового продукту",
@@ -35,12 +47,34 @@ export function BusinessFields({ value, onChange }: Props) {
       </div>
       <div>
         <Label>Ніша</Label>
-        <div className="flex flex-wrap gap-2">
-          {NICHES.map((n) => (
-            <Chip key={n} active={value.niche === n} onClick={() => set({ niche: n })}>
-              {n}
-            </Chip>
-          ))}
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          {NICHES.map((n) => {
+            const active = value.niche === n;
+            return (
+              <button
+                key={n}
+                type="button"
+                onClick={() => set({ niche: n })}
+                className={cn(
+                  "group relative aspect-[4/5] overflow-hidden rounded-2xl bg-ink-800 text-left ring-1 transition",
+                  active ? "ring-2 ring-white" : "ring-white/10 hover:ring-white/30",
+                )}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={photo(NICHE_PHOTOS[n], 400)}
+                  alt=""
+                  loading="lazy"
+                  className={cn("absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-110", !active && "opacity-70")}
+                />
+                <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
+                <span className="absolute inset-x-2 bottom-2 text-[12px] font-semibold leading-tight text-white">{n}</span>
+                {active && (
+                  <span className="absolute right-2 top-2 grid size-5 place-items-center rounded-full bg-white text-[11px] font-bold text-ink-950">✓</span>
+                )}
+              </button>
+            );
+          })}
         </div>
         <Input
           className="mt-3"

@@ -1,42 +1,52 @@
-import { Sparkles } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
+import { Marquee } from "@/components/ui/motion";
+import { photo, type PhotoKey } from "@/lib/photos";
+
+/* eslint-disable @next/next/no-img-element */
+
+const COLS: PhotoKey[][] = [
+  ["coffeePour", "fashionMono", "serumDropper", "flowersTable"],
+  ["creatorTripod", "chefSauce", "fashionYellow", "pinkCosmetics"],
+  ["gymWoman", "bouquetShelf", "laptopStudy", "fashionRedBlazer"],
+];
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <main className="relative grid min-h-screen bg-aurora lg:grid-cols-[1.05fr_1fr]">
-      <div className="pointer-events-none absolute inset-0 bg-grid" />
-
-      {/* Brand side */}
-      <aside className="relative hidden overflow-hidden border-r border-white/5 p-12 lg:flex lg:flex-col lg:justify-between">
-        <div className="pointer-events-none absolute -left-24 top-1/3 size-[480px] rounded-full bg-glow-blue/25 blur-[120px] animate-float" />
-        <div className="pointer-events-none absolute bottom-0 right-0 size-[380px] rounded-full bg-glow-violet/20 blur-[120px] animate-float [animation-delay:-3s]" />
-        <Logo className="relative" />
-        <div className="relative max-w-md">
-          <h2 className="font-display text-4xl font-medium leading-tight tracking-tight">
-            <span className="text-gradient">Контент, що працює,</span>
-            <br />
-            <span className="text-white">поки ви займаєтесь бізнесом</span>
-          </h2>
-          <div className="mt-10 space-y-3">
-            {[
-              "Стратегія і контент-план під вашу нішу",
-              "Пости, фото й відео для Reels за хвилини",
-              "AI пам'ятає ваш бренд і тон",
-            ].map((t) => (
-              <div key={t} className="glass-soft flex items-center gap-3 rounded-2xl px-4 py-3 text-[15px] text-white/75">
-                <Sparkles className="size-4 shrink-0 text-champagne" />
-                {t}
-              </div>
-            ))}
-          </div>
+    <main className="relative grid min-h-screen bg-ink-950 lg:grid-cols-[1.1fr_1fr]">
+      {/* Photo side */}
+      <aside className="grain relative hidden overflow-hidden lg:block">
+        <div className="absolute inset-0 flex gap-4 p-4 opacity-80">
+          {COLS.map((col, i) => (
+            <div key={i} className={`h-full flex-1 ${i === 1 ? "mt-16" : ""}`}>
+              <Marquee vertical duration={50 + i * 12} reverse={i === 1} pauseOnHover={false}>
+                {col.map((k) => (
+                  <div key={k} className="mb-4 aspect-[3/4] overflow-hidden rounded-[24px] bg-ink-800">
+                    <img src={photo(k, 600)} alt="" className="size-full object-cover" />
+                  </div>
+                ))}
+              </Marquee>
+            </div>
+          ))}
         </div>
-        <p className="relative text-sm text-white/35">Захищено шифруванням. Ваші дані бачите лише ви.</p>
+        <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/50 to-ink-950/40" />
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-ink-950" />
+        <div className="absolute left-10 top-10">
+          <Logo />
+        </div>
+        <div className="absolute inset-x-10 bottom-12 max-w-lg">
+          <h2 className="text-5xl font-semibold leading-[1.02] tracking-[-0.04em] text-white">
+            Контент, що працює,
+            <br />
+            <span className="font-serif-italic font-normal text-accent">поки ви займаєтесь бізнесом</span>
+          </h2>
+          <p className="mt-5 text-white/60">Стратегія, пости, фото й відео для Reels — в одному чаті.</p>
+        </div>
       </aside>
 
       {/* Form side */}
-      <section className="relative flex items-center justify-center px-6 py-16">
+      <section className="relative flex items-center justify-center bg-aurora px-6 py-16">
         <div className="w-full max-w-[420px]">
-          <Logo className="mb-10 lg:hidden" />
+          <Logo className="mb-12 lg:hidden" />
           {children}
         </div>
       </section>

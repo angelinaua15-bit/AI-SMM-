@@ -44,7 +44,7 @@ export default async function BusinessPage() {
   return (
     <div className="scrollbar-thin flex-1 overflow-y-auto">
       <div className="mx-auto max-w-4xl px-5 py-8 pt-16 md:px-8 md:pt-10">
-        <h1 className="font-display text-3xl font-medium tracking-tight text-white">Мій бізнес</h1>
+        <h1 className="text-4xl font-semibold tracking-[-0.035em] text-white">Мій бізнес</h1>
         <p className="mt-1 text-white/50">AI використовує ці дані в кожній відповіді. Оновлюйте їх, коли щось змінюється.</p>
 
         <div className="mt-8 grid gap-3 sm:grid-cols-3">
@@ -54,7 +54,7 @@ export default async function BusinessPage() {
             { l: "Чатів усього", v: chats ?? 0 },
           ].map((s) => (
             <div key={s.l} className="glass rounded-2xl p-5">
-              <div className="font-display text-3xl text-white">{s.v}</div>
+              <div className="text-4xl font-semibold tracking-tight text-white">{s.v}</div>
               <div className="mt-1 text-sm text-white/45">{s.l}</div>
             </div>
           ))}

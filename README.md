@@ -20,7 +20,7 @@ An AI SMM manager in a chat. The client signs up with email, tells the platform 
 - **«Мій бізнес» (My business) page:** edit the profile and social links; shows usage stats.
 - **Cost protection:** daily image and video limits per user.
 - **Security:** Row Level Security, so each user sees only their own data; API keys live only on the server.
-- Premium dark-navy design, responsive on desktop and phone.
+- Cinematic dark design: living photo walls, marquees, carousels, scroll animations; responsive on desktop and phone. Stock photos from Unsplash (Unsplash License).
 
 ## Running it
 

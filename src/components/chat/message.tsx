@@ -2,7 +2,8 @@
 
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Loader2, Sparkles } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { LogoMark } from "@/components/ui/logo";
 import type { ChatMessage } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { AttachmentView } from "@/components/chat/attachments";
@@ -33,7 +34,7 @@ export function MessageBubble({
           </div>
         )}
         {message.content && (
-          <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-tr-md bg-gradient-to-br from-ink-600 to-ink-700 px-4 py-3 text-[15px] leading-relaxed text-white shadow-lg shadow-black/20 ring-1 ring-white/10">
+          <div className="max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-tr-lg bg-white px-4.5 py-3 text-[15px] font-medium leading-relaxed text-ink-950">
             {message.content}
           </div>
         )}
@@ -45,16 +46,14 @@ export function MessageBubble({
 
   return (
     <div className="flex animate-fade-up gap-3.5">
-      <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg btn-primary">
-        <Sparkles className="size-4 text-white" />
-      </span>
+      <LogoMark className="mt-0.5 size-8" animated={streaming} />
       <div className="min-w-0 flex-1 space-y-4">
         {thinking && !activity && (
           <div className="flex items-center gap-1.5 pt-2.5">
             {[0, 1, 2].map((i) => (
               <span
                 key={i}
-                className="size-2 animate-bounce rounded-full bg-gradient-to-br from-glow-blue to-glow-violet"
+                className="size-2 animate-bounce rounded-full bg-white/70"
                 style={{ animationDelay: `${i * 0.15}s` }}
               />
             ))}

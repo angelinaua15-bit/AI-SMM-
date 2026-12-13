@@ -67,7 +67,7 @@ export function BusinessForm({ initial, email }: { initial: ProfileInput; email:
       {error && <div className="mt-6 rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</div>}
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-6">
         <span className="text-sm text-white/40">Акаунт: {email}</span>
-        <Button onClick={save} loading={pending} size="lg">
+        <Button onClick={save} loading={pending} size="lg" variant="light" className="rounded-2xl">
           {saved ? <Check className="size-4" /> : null}
           {saved ? "Збережено" : "Зберегти зміни"}
         </Button>
