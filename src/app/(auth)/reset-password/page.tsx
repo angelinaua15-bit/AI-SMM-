@@ -1,0 +1,40 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { Button, Input, Label } from "@/components/ui/primitives";
+
+export default function ResetPasswordPage() {
+  const router = useRouter();
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (password.length < 8) return setError("Пароль має містити щонайменше 8 символів.");
+    setLoading(true);
+    const { error } = await createClient().auth.updateUser({ password });
+    setLoading(false);
+    if (error) return setError(error.message);
+    router.replace("/app");
+  }
+
+  return (
+    <div className="animate-fade-up">
+      <h1 className="font-display text-3xl font-medium tracking-tight text-white">Новий пароль</h1>
+      <p className="mt-2 text-white/55">Придумайте надійний пароль для акаунта.</p>
+      <form onSubmit={submit} className="mt-10 space-y-5">
+        <div>
+          <Label hint="мінімум 8 символів">Пароль</Label>
+          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
+        </div>
+        {error && <div className="rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</div>}
+        <Button type="submit" size="lg" loading={loading} className="w-full">
+          Зберегти пароль
+        </Button>
+      </form>
+    </div>
+  );
+}

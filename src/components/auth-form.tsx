@@ -1,0 +1,168 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { MailCheck } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { Button, Input, Label } from "@/components/ui/primitives";
+
+const ERRORS: Record<string, string> = {
+  "Invalid login credentials": "Невірний email або пароль.",
+  "User already registered": "Користувач з таким email вже існує. Увійдіть.",
+  "Email not confirmed": "Підтвердіть email — ми надіслали лист на вашу пошту.",
+};
+
+function translate(msg: string) {
+  for (const [k, v] of Object.entries(ERRORS)) if (msg.includes(k)) return v;
+  if (msg.toLowerCase().includes("password")) return "Пароль має містити щонайменше 8 символів.";
+  return msg;
+}
+
+export function AuthForm({ mode }: { mode: "login" | "register" | "forgot" }) {
+  const router = useRouter();
+  const params = useSearchParams();
+  const next = params.get("next") || "/app";
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(params.get("error"));
+  const [sent, setSent] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    const supabase = createClient();
+    const origin = window.location.origin;
+    try {
+      if (mode === "register") {
+        if (password.length < 8) throw new Error("password");
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { full_name: name },
+            emailRedirectTo: `${origin}/auth/callback?next=/onboarding`,
+          },
+        });
+        if (error) throw error;
+        if (data.session) router.replace("/onboarding");
+        else setSent(true);
+      } else if (mode === "login") {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        router.replace(next);
+        router.refresh();
+      } else {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${origin}/auth/callback?next=/reset-password`,
+        });
+        if (error) throw error;
+        setSent(true);
+      }
+    } catch (err) {
+      setError(translate(err instanceof Error ? err.message : String(err)));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (sent) {
+    return (
+      <div className="glass rounded-3xl p-8 text-center">
+        <span className="mx-auto mb-6 grid size-14 place-items-center rounded-2xl btn-primary">
+          <MailCheck className="size-6 text-white" />
+        </span>
+        <h1 className="font-display text-2xl font-medium text-white">Перевірте пошту</h1>
+        <p className="mt-3 text-white/60">
+          Ми надіслали лист на <span className="text-white">{email}</span>.{" "}
+          {mode === "register" ? "Перейдіть за посиланням, щоб підтвердити акаунт." : "Перейдіть за посиланням, щоб задати новий пароль."}
+        </p>
+        <Link href="/login" className="mt-8 inline-block text-sm font-semibold text-glow-blue hover:underline">
+          Повернутися до входу
+        </Link>
+      </div>
+    );
+  }
+
+  const copy = {
+    login: { title: "З поверненням", sub: "Увійдіть, щоб продовжити роботу з AI-менеджером.", cta: "Увійти" },
+    register: { title: "Створіть акаунт", sub: "Безкоштовно. Налаштування займе 2 хвилини.", cta: "Зареєструватися" },
+    forgot: { title: "Відновлення пароля", sub: "Надішлемо посилання для зміни пароля.", cta: "Надіслати посилання" },
+  }[mode];
+
+  return (
+    <div className="animate-fade-up">
+      <h1 className="font-display text-3xl font-medium tracking-tight text-white">{copy.title}</h1>
+      <p className="mt-2 text-white/55">{copy.sub}</p>
+
+      <form onSubmit={submit} className="mt-10 space-y-5">
+        {mode === "register" && (
+          <div>
+            <Label>Ваше ім&apos;я</Label>
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ангеліна" autoComplete="name" />
+          </div>
+        )}
+        <div>
+          <Label>Email</Label>
+          <Input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@company.com"
+            autoComplete="email"
+          />
+        </div>
+        {mode !== "forgot" && (
+          <div>
+            <Label hint={mode === "login" ? undefined : "мінімум 8 символів"}>
+              <span className="flex w-full items-center justify-between">Пароль</span>
+            </Label>
+            <Input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+            />
+            {mode === "login" && (
+              <Link href="/forgot-password" className="mt-2 inline-block text-[13px] text-white/45 hover:text-white">
+                Забули пароль?
+              </Link>
+            )}
+          </div>
+        )}
+
+        {error && (
+          <div className="rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</div>
+        )}
+
+        <Button type="submit" size="lg" loading={loading} className="w-full">
+          {copy.cta}
+        </Button>
+      </form>
+
+      <p className="mt-8 text-center text-sm text-white/50">
+        {mode === "login" ? (
+          <>
+            Немає акаунта?{" "}
+            <Link href="/register" className="font-semibold text-white hover:underline">
+              Зареєструватися
+            </Link>
+          </>
+        ) : (
+          <>
+            Вже є акаунт?{" "}
+            <Link href="/login" className="font-semibold text-white hover:underline">
+              Увійти
+            </Link>
+          </>
+        )}
+      </p>
+    </div>
+  );
+}

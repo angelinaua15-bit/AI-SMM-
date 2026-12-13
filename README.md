@@ -1,36 +1,89 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AI SMM Studio
 
-## Getting Started
+An AI SMM manager in a chat. The client signs up with email, tells the platform about their business and social accounts, and lands in a ChatGPT-style chat where the **AI writes first**: it greets them, shows it understands the business and suggests ideas. From there the client simply writes what they need and the AI does it.
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Supabase (Auth, Postgres, Storage, RLS) · OpenAI (text + GPT Image) · Kling AI (video).
 
+## Features
+
+- **Email sign-up and login**, email confirmation, password reset.
+- **4-step onboarding:** business and niche, audience and goals, social accounts (Instagram, Facebook, TikTok, Telegram, YouTube, LinkedIn, website), brand style.
+- **AI chat** with streamed replies, history and conversation list. The AI writes the first message.
+- **AI tools inside the chat:**
+  - `generate_image`: photos and graphics via OpenAI GPT Image (1:1, 4:5, 9:16, 16:9, up to 4 variants).
+  - `generate_video`: Reels/TikTok videos via Kling AI, from text or by animating a photo. Generation runs in the background with a progress card, and the finished MP4 is saved to Supabase Storage.
+  - `create_content_plan`: a content-plan table with a «Створити» (Create) button on every item.
+  - `write_post`: a ready-to-publish post with caption, hashtags, visual idea and best time to publish.
+- **Photo uploads into the chat:** the AI analyzes them and can animate them into a video.
+- **Quick actions:** content plan, post with photo, Reels video, Stories ideas, competitor analysis, captions.
+- **Media library** with every photo and video, filters and download.
+- **«Мій бізнес» (My business) page:** edit the profile and social links; shows usage stats.
+- **Cost protection:** daily image and video limits per user.
+- **Security:** Row Level Security, so each user sees only their own data; API keys live only on the server.
+- Premium dark-navy design, responsive on desktop and phone.
+
+## Running it
+
+### 1. Supabase
+1. Create a project at [supabase.com](https://supabase.com).
+2. **SQL Editor →** paste `supabase/migrations/0001_init.sql` **→ Run.** This creates the tables, RLS and the `media` bucket.
+3. **Authentication → URL Configuration:** set the Site URL (for example `https://your-domain.com`) and add `https://your-domain.com/auth/callback` to Redirect URLs (plus `http://localhost:3000/auth/callback` for local development).
+4. **Project Settings → API:** copy the URL, the `anon` key and the `service_role` key.
+
+### 2. Keys
 ```bash
+cp .env.example .env.local
+```
+Fill in `.env.local`:
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
+- `OPENAI_API_KEY` from [platform.openai.com](https://platform.openai.com/api-keys)
+- `KLING_API_KEY` from [Kling AI Developer](https://app.klingai.com/global/dev); the legacy pair `KLING_ACCESS_KEY` + `KLING_SECRET_KEY` also works
+
+### 3. Start
+```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+Open http://localhost:3000
+
+### Deploying to Vercel
+Import the repository into Vercel, add the variables from `.env.example` under Settings → Environment Variables, and deploy. Then add the production domain to Supabase (step 1.3).
+
+## Models and settings
+
+Everything is configured through environment variables, so models can be swapped without code changes:
+
+| Variable | Default | Controls |
+| --- | --- | --- |
+| `OPENAI_TEXT_MODEL` | `gpt-6.1-sol` | chat, strategy, posts |
+| `OPENAI_IMAGE_MODEL` | `gpt-image-2` | images |
+| `OPENAI_IMAGE_QUALITY` | `medium` | image quality and price |
+| `KLING_MODEL` | `kling-4.0` | video (`kling-4.0-flash` is cheaper and faster) |
+| `KLING_RESOLUTION` | `1080p` | video resolution |
+| `DAILY_IMAGE_LIMIT` / `DAILY_VIDEO_LIMIT` | `40` / `5` | daily limits per user |
+
+## Project structure
+
+```
+src/
+  app/
+    page.tsx                landing page
+    (auth)/                 login, register, password reset
+    onboarding/             4-step wizard
+    app/                    workspace: chat, media library, my business
+    api/chat                AI chat streaming + tools
+    api/video/[id]          Kling status check and saving the video
+    api/upload              photo uploads
+  components/               UI, chat, sidebar
+  lib/ai/                   prompts, tools, OpenAI client
+  lib/kling.ts              Kling AI client
+  proxy.ts                  session refresh and route protection
+supabase/migrations/        database schema
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Next steps (roadmap)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Auto-posting to Instagram and Facebook through the Meta Graph API (needs App Review).
+- Content calendar with drag-and-drop.
+- Paid plans and credits (Stripe / WayForPay).
+- Analytics from Instagram Insights.
