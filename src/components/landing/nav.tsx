@@ -24,7 +24,10 @@ export function LandingNav() {
       <div className="mx-auto flex h-18 max-w-[1400px] items-center justify-between px-5 md:px-8">
         <Logo />
         <nav className="hidden items-center gap-9 text-[14px] font-medium text-white/60 md:flex">
-          <a href="#showcase" className="transition hover:text-white">Можливості</a>
+          <a href="#features" className="transition hover:text-white">Можливості</a>
+          <a href="#how" className="transition hover:text-white">Як це працює</a>
+          <a href="#who" className="transition hover:text-white">Для кого</a>
+          <a href="#faq" className="transition hover:text-white">Питання</a>
         </nav>
         <div className="flex items-center gap-2">
           <Link href="/login" className="hidden rounded-full px-4 py-2 text-[14px] font-medium text-white/75 transition hover:text-white sm:block">

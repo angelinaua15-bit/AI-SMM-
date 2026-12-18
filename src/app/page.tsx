@@ -4,6 +4,14 @@ import { Logo } from "@/components/ui/logo";
 import { Marquee, Reveal } from "@/components/ui/motion";
 import { LandingNav } from "@/components/landing/nav";
 import { PromptBar } from "@/components/landing/prompt-bar";
+import {
+  AudienceSection,
+  CompareSection,
+  CtaSection,
+  FaqSection,
+  FeaturesSection,
+  HowSection,
+} from "@/components/landing/info-sections";
 import { photo, type PhotoKey } from "@/lib/photos";
 import { APP_NAME } from "@/lib/utils";
 
@@ -26,14 +34,6 @@ const SHOWCASE_TOP: Showcase[] = [
   { img: "chefSauce", format: "Reels", ratio: "aspect-[9/16]", prompt: "Шеф поливає стейк соусом, крупний план" },
   { img: "flowersTable", format: "Пост", ratio: "aspect-[4/5]", prompt: "Ніжний букет, пастельні тони, м'яке світло" },
   { img: "gymWoman", format: "Карусель", ratio: "aspect-[4/5]", prompt: "Мотиваційна серія для фітнес-студії" },
-];
-const SHOWCASE_BOTTOM: Showcase[] = [
-  { img: "creatorTripod", format: "Reels", ratio: "aspect-[9/16]", prompt: "Бекстейдж зйомки для блогу" },
-  { img: "pinkCosmetics", format: "Пост", ratio: "aspect-[4/5]", prompt: "Флетлей косметики в рожевій гамі" },
-  { img: "fashionMono", format: "Stories", ratio: "aspect-[9/16]", prompt: "Чорно-біла фешн-історія" },
-  { img: "laptopStudy", format: "Пост", ratio: "aspect-[4/5]", prompt: "Старт набору на онлайн-курс" },
-  { img: "saucePour", format: "Reels", ratio: "aspect-[9/16]", prompt: "Подача страви дня у slow motion" },
-  { img: "bouquetShelf", format: "Карусель", ratio: "aspect-[4/5]", prompt: "Топ-5 букетів тижня" },
 ];
 
 const PLATFORMS = ["Instagram", "Reels", "Stories", "TikTok", "Facebook", "Telegram", "YouTube Shorts", "LinkedIn"];
@@ -123,6 +123,9 @@ export default function Landing() {
         </Marquee>
       </section>
 
+      {/* ───────────── FEATURES (text) ───────────── */}
+      <FeaturesSection />
+
       {/* ───────────── SHOWCASE ───────────── */}
       <section id="showcase" className="py-28 md:py-36">
         <Reveal className="mx-auto mb-16 max-w-[1400px] px-5 md:px-8">
@@ -141,11 +144,6 @@ export default function Landing() {
         <div className="space-y-4">
           <Marquee duration={60}>
             {SHOWCASE_TOP.map((c) => (
-              <ShowcaseCard key={c.prompt} {...c} />
-            ))}
-          </Marquee>
-          <Marquee duration={70} reverse>
-            {SHOWCASE_BOTTOM.map((c) => (
               <ShowcaseCard key={c.prompt} {...c} />
             ))}
           </Marquee>
@@ -197,10 +195,17 @@ export default function Landing() {
         </div>
       </section>
 
+      <HowSection />
+      <AudienceSection />
+      <CompareSection />
+      <FaqSection />
+      <CtaSection />
+
       <footer className="mx-auto flex max-w-[1400px] flex-col items-center justify-between gap-6 px-5 py-12 text-sm text-white/40 md:flex-row md:px-8">
         <Logo />
         <div className="flex gap-6">
-          <a href="#showcase" className="hover:text-white">Можливості</a>
+          <a href="#features" className="hover:text-white">Можливості</a>
+          <a href="#faq" className="hover:text-white">Питання</a>
           <Link href="/login" className="inline-flex items-center gap-1 hover:text-white">
             Увійти <ArrowUpRight className="size-3.5" />
           </Link>
