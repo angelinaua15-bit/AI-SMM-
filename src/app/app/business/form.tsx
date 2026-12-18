@@ -1,11 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/primitives";
 import { AudienceFields, BusinessFields, SocialFields, StyleFields } from "@/components/profile-fields";
 import type { ProfileInput } from "@/lib/profile";
-import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -15,23 +15,33 @@ const TABS = [
   { k: "style", l: "Стиль бренду", C: StyleFields },
 ] as const;
 
-export function BusinessForm({ initial, email }: { initial: ProfileInput; email: string }) {
+export function BusinessForm({
+  id,
+  initial,
+  email,
+  canDelete,
+}: {
+  id: string;
+  initial: ProfileInput;
+  email: string;
+  canDelete: boolean;
+}) {
+  const router = useRouter();
   const [tab, setTab] = useState(0);
   const [value, setValue] = useState(initial);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const router = useRouter();
   const Fields = TABS[tab].C;
 
   async function save() {
     setError(null);
     setPending(true);
     try {
-      const res = await fetch("/api/profile", {
-        method: "POST",
+      const res = await fetch(`/api/businesses/${id}`, {
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ profile: value }),
+        body: JSON.stringify({ business: value }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || "Не вдалося зберегти");
@@ -45,8 +55,17 @@ export function BusinessForm({ initial, email }: { initial: ProfileInput; email:
     }
   }
 
+  async function remove() {
+    if (!window.confirm(`Видалити бізнес «${value.name}» разом з усіма його чатами й матеріалами? Це не можна скасувати.`)) return;
+    const res = await fetch(`/api/businesses/${id}`, { method: "DELETE" });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) return setError(json.error || "Не вдалося видалити");
+    router.push("/app");
+    router.refresh();
+  }
+
   return (
-    <div className="glass ring-gradient mt-6 rounded-[28px] p-6 md:p-8">
+    <div className="glass ring-gradient mt-6 rounded-[28px] p-5 md:p-8">
       <div className="scrollbar-thin -mx-1 flex gap-1 overflow-x-auto px-1">
         {TABS.map((t, i) => (
           <button
@@ -66,7 +85,14 @@ export function BusinessForm({ initial, email }: { initial: ProfileInput; email:
       </div>
       {error && <div className="mt-6 rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</div>}
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-6">
-        <span className="text-sm text-white/40">Акаунт: {email}</span>
+        <div className="flex items-center gap-4">
+          <span className="text-sm text-white/40">{email}</span>
+          {canDelete && (
+            <button onClick={remove} className="inline-flex items-center gap-1.5 text-sm font-medium text-red-300/80 hover:text-red-300">
+              <Trash2 className="size-4" /> Видалити бізнес
+            </button>
+          )}
+        </div>
         <Button onClick={save} loading={pending} size="lg" variant="light" className="rounded-2xl">
           {saved ? <Check className="size-4" /> : null}
           {saved ? "Збережено" : "Зберегти зміни"}

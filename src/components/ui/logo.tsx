@@ -13,13 +13,13 @@ export function LogoMark({ className, animated = false }: { className?: string; 
       <svg viewBox="0 0 40 40" className="size-full" fill="none" aria-hidden>
         <defs>
           <linearGradient id={`ring-${id}`} x1="6" y1="34" x2="34" y2="6" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#2f5cf0" />
-            <stop offset="0.55" stopColor="#7fb0ff" />
+            <stop style={{ stopColor: "var(--accent-3)" }} />
+            <stop offset="0.55" style={{ stopColor: "var(--accent-soft)" }} />
             <stop offset="1" stopColor="#ffffff" />
           </linearGradient>
           <radialGradient id={`bg-${id}`} cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(20 8) rotate(90) scale(32)">
-            <stop stopColor="#1a2340" />
-            <stop offset="1" stopColor="#080a12" />
+            <stop style={{ stopColor: "var(--ink-700)" }} />
+            <stop offset="1" style={{ stopColor: "var(--ink-950)" }} />
           </radialGradient>
         </defs>
         <rect x="0.75" y="0.75" width="38.5" height="38.5" rx="11" fill={`url(#bg-${id})`} stroke="rgba(255,255,255,0.14)" strokeWidth="1.5" />

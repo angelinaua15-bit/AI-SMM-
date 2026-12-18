@@ -12,12 +12,18 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#060e26",
+  themeColor: "#050505",
 };
+
+// Applies the saved colour theme before the first paint, so there is no flash.
+const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="uk" className="h-full">
+    <html lang="uk" className="h-full" data-theme="mono" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full bg-ink-950 antialiased">{children}</body>
     </html>
   );

@@ -16,7 +16,15 @@ An AI SMM manager in a chat. The client signs up with email, tells the platform 
   - `write_post`: a ready-to-publish post with caption, hashtags, visual idea and best time to publish.
 - **Photo uploads into the chat:** the AI analyzes them and can animate them into a video.
 - **Quick actions:** content plan, post with photo, Reels video, Stories ideas, competitor analysis, captions.
-- **Media library** with every photo and video, filters and download.
+- **Unlimited businesses per account:** each has its own profile, chats, materials, media and analytics; switch from the sidebar.
+- **Materials:** upload the business's real photos and texts (about, prices, cases). The AI uses them first when it writes posts or fills the Instagram grid, and generates new images only when nothing fits.
+- **Clarifying questions:** before big tasks the AI asks 1–3 questions with tappable answers.
+- **Page analysis and grid:** the AI reads the website or a public page (`fetch_page`), analyses uploaded screenshots, and draws an Instagram profile mockup (`create_feed_grid`), optionally generating visuals for every tile.
+- **«Думати довше»:** a deep mode with higher reasoning effort for analysis and strategy.
+- **Analytics** per business: requests, photos, videos, materials, 30-day activity, what the AI produced, and a comparison table.
+- **Chat search** across all chats by chat title and business name.
+- **Themes:** black & white by default, plus navy, violet, emerald and orange; chosen in the sidebar and remembered in the browser.
+- **Media library** with every photo and video of the active business, filters and download.
 - **«Мій бізнес» (My business) page:** edit the profile and social links; shows usage stats.
 - **Cost protection:** daily image and video limits per user.
 - **Security:** Row Level Security, so each user sees only their own data; API keys live only on the server.
@@ -26,7 +34,7 @@ An AI SMM manager in a chat. The client signs up with email, tells the platform 
 
 ### 1. Supabase
 1. Create a project at [supabase.com](https://supabase.com).
-2. **SQL Editor →** paste `supabase/migrations/0001_init.sql` **→ Run.** This creates the tables, RLS and the `media` bucket.
+2. **SQL Editor →** run `supabase/migrations/0001_init.sql`, then `0002_businesses_materials.sql`. This creates the tables, RLS and the `media` bucket.
 3. **Authentication → URL Configuration:** set the Site URL (for example `https://your-domain.com`) and add `https://your-domain.com/auth/callback` to Redirect URLs (plus `http://localhost:3000/auth/callback` for local development).
 4. **Project Settings → API:** copy the URL, the `anon` key and the `service_role` key.
 
@@ -58,6 +66,8 @@ Everything is configured through environment variables, so models can be swapped
 | `OPENAI_TEXT_MODEL` | `gpt-6.1-sol` | chat, strategy, posts |
 | `OPENAI_IMAGE_MODEL` | `gpt-image-2` | images |
 | `OPENAI_IMAGE_QUALITY` | `medium` | image quality and price |
+| `OPENAI_REASONING_EFFORT` | `low` | everyday reasoning (`low`, `medium`, `high`, `off`) |
+| `OPENAI_DEEP_REASONING_EFFORT` | `high` | reasoning in «Думати довше» mode |
 | `KLING_MODEL` | `kling-4.0` | video (`kling-4.0-flash` is cheaper and faster) |
 | `KLING_RESOLUTION` | `1080p` | video resolution |
 | `DAILY_IMAGE_LIMIT` / `DAILY_VIDEO_LIMIT` | `40` / `5` | daily limits per user |

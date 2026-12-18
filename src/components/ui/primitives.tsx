@@ -21,7 +21,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         size === "sm" && "h-9 px-3.5 text-sm",
         size === "md" && "h-11 px-5 text-sm",
         size === "lg" && "h-13 px-7 text-[15px]",
-        variant === "primary" && "btn-primary text-white",
+        variant === "primary" && "btn-primary",
         variant === "light" && "btn-light",
         variant === "ghost" && "text-white/70 hover:bg-white/5 hover:text-white",
         variant === "outline" && "border border-white/12 bg-white/[0.02] text-white hover:border-white/25 hover:bg-white/[0.05]",

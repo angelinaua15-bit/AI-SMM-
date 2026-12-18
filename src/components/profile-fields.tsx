@@ -43,7 +43,7 @@ export function BusinessFields({ value, onChange }: Props) {
     <div className="space-y-6">
       <div>
         <Label>Назва бізнесу або бренду</Label>
-        <Input value={value.business_name} onChange={(e) => set({ business_name: e.target.value })} placeholder="Напр. Кав'ярня «Зерно»" />
+        <Input value={value.name} onChange={(e) => set({ name: e.target.value })} placeholder="Напр. Кав'ярня «Зерно»" />
       </div>
       <div>
         <Label>Ніша</Label>
@@ -191,27 +191,4 @@ export function StyleFields({ value, onChange }: Props) {
       </div>
     </div>
   );
-}
-
-export function emptyProfile(): ProfileInput {
-  return {
-    full_name: "",
-    business_name: "",
-    niche: "",
-    description: "",
-    audience: "",
-    geography: "",
-    goals: [],
-    tone: "",
-    content_language: "uk",
-    competitors: "",
-    brand_colors: "",
-    instagram: "",
-    facebook: "",
-    tiktok: "",
-    telegram: "",
-    youtube: "",
-    linkedin: "",
-    website: "",
-  };
 }

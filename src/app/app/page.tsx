@@ -1,20 +1,22 @@
 import { redirect } from "next/navigation";
-import { getUser } from "@/lib/supabase/server";
+import { getWorkspace } from "@/lib/workspace";
 
-/** /app → opens the latest chat, or starts the first one. */
+/** /app → the active business's latest chat, or its first one. */
 export default async function AppHome() {
-  const { supabase, user } = await getUser();
-  if (!user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("onboarded").eq("id", user.id).single();
-  if (!profile?.onboarded) redirect("/onboarding");
+  const { supabase, user, active } = await getWorkspace();
   const { data: latest } = await supabase
     .from("conversations")
     .select("id")
+    .eq("business_id", active.id)
     .order("updated_at", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (latest) redirect(`/app/c/${latest.id}`);
 
-  const { data: conv } = await supabase.from("conversations").insert({ user_id: user.id }).select("id").single();
+  const { data: conv } = await supabase
+    .from("conversations")
+    .insert({ user_id: user.id, business_id: active.id })
+    .select("id")
+    .single();
   redirect(conv ? `/app/c/${conv.id}?greet=1` : "/app/business");
 }

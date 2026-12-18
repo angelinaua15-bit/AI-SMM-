@@ -1,19 +1,19 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Download, Images, Loader2 } from "lucide-react";
-import { getUser } from "@/lib/supabase/server";
+import { MobileMenuButton } from "@/components/app/sidebar";
+import { getWorkspace } from "@/lib/workspace";
 
 export const metadata = { title: "Медіатека" };
 
 export default async function LibraryPage({ searchParams }: PageProps<"/app/library">) {
   const { type } = await searchParams;
-  const { supabase, user } = await getUser();
-  if (!user) redirect("/login");
+  const { supabase, active } = await getWorkspace();
 
   let q = supabase
     .from("generations")
     .select("id, kind, prompt, url, status, aspect_ratio, created_at, conversation_id")
     .neq("status", "failed")
+    .eq("business_id", active.id)
     .order("created_at", { ascending: false })
     .limit(200);
   if (type === "image" || type === "video") q = q.eq("kind", type);
@@ -27,11 +27,14 @@ export default async function LibraryPage({ searchParams }: PageProps<"/app/libr
 
   return (
     <div className="scrollbar-thin flex-1 overflow-y-auto">
-      <div className="mx-auto max-w-6xl px-5 py-8 pt-16 md:px-8 md:pt-10">
+      <div className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-4xl font-semibold tracking-[-0.035em] text-white">Медіатека</h1>
-            <p className="mt-1 text-white/50">Усі фото та відео, створені для вашого бренду.</p>
+            <div className="flex items-center gap-3">
+              <MobileMenuButton />
+              <h1 className="text-3xl font-semibold tracking-[-0.035em] text-white md:text-4xl">Медіатека</h1>
+            </div>
+            <p className="mt-2 text-white/50">Усі фото та відео, створені для {active.name}.</p>
           </div>
           <div className="glass-soft flex rounded-xl p-1">
             {tabs.map((t) => (

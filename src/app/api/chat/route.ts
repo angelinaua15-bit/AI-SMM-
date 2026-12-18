@@ -3,7 +3,7 @@ import { getUser } from "@/lib/supabase/server";
 import { openai, TEXT_MODEL } from "@/lib/ai/openai";
 import { RESPONSE_TOOLS, runTool } from "@/lib/ai/tools";
 import { systemPrompt, greetingInstruction } from "@/lib/ai/prompts";
-import type { Attachment, Profile } from "@/lib/utils";
+import type { Attachment, Business, Material } from "@/lib/utils";
 
 export const maxDuration = 300;
 
@@ -13,12 +13,17 @@ type Body = {
   message?: string;
   images?: string[];
   greet?: boolean;
+  deep?: boolean;
 };
 
-/** Reasoning effort for the text model; "off" sends no reasoning setting at all. */
-function reasoning(): OpenAI.Responses.ResponseCreateParams["reasoning"] {
+/**
+ * Reasoning effort for the text model; "off" sends no reasoning setting at all.
+ * «Думати довше» in the composer raises it for deep analysis.
+ */
+function reasoning(deep?: boolean): OpenAI.Responses.ResponseCreateParams["reasoning"] {
   const effort = (process.env.OPENAI_REASONING_EFFORT || "low").toLowerCase();
   if (effort === "off") return undefined;
+  if (deep) return { effort: (process.env.OPENAI_DEEP_REASONING_EFFORT || "high") as OpenAI.ReasoningEffort };
   return { effort: effort as OpenAI.ReasoningEffort };
 }
 
@@ -33,7 +38,11 @@ function summarize(att: Attachment[]): string {
         case "content_plan":
           return `[Контент-план «${a.title}»: ${a.items.map((i) => `${i.day} ${i.format} — ${i.topic}`).join("; ")}]`;
         case "post":
-          return `[Пост ${a.platform}/${a.format}: ${a.caption.slice(0, 400)}]`;
+          return `[Пост ${a.platform}/${a.format}: ${a.caption.slice(0, 400)}${a.image_url ? ` · фото ${a.image_url}` : ""}]`;
+        case "questions":
+          return `[Задано уточнюючі питання: ${a.questions.map((q) => q.question).join(" / ")}]`;
+        case "feed_grid":
+          return `[Сітка «${a.title}»: ${a.tiles.map((t, i) => `${i + 1}. ${t.format} — ${t.title}${t.image_url ? ` (${t.image_url})` : ""}`).join("; ")}]`;
         default:
           return "";
       }
@@ -51,13 +60,19 @@ export async function POST(req: Request) {
 
   const { data: conversation } = await supabase
     .from("conversations")
-    .select("id, title")
+    .select("id, title, business_id")
     .eq("id", conversationId)
     .single();
   if (!conversation) return new Response("Not found", { status: 404 });
+  const businessId: string | null = conversation.business_id;
 
-  const [{ data: profile }, { data: history }] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", user.id).single<Profile>(),
+  const [{ data: business }, { data: materials }, { data: history }] = await Promise.all([
+    businessId
+      ? supabase.from("businesses").select("*").eq("id", businessId).maybeSingle<Business>()
+      : Promise.resolve({ data: null }),
+    businessId
+      ? supabase.from("materials").select("*").eq("business_id", businessId).order("created_at", { ascending: false }).limit(80)
+      : Promise.resolve({ data: [] }),
     supabase
       .from("messages")
       .select("role, content, attachments")
@@ -85,12 +100,18 @@ export async function POST(req: Request) {
     const text = [m.content, extra].filter(Boolean).join("\n");
     if (text) input.push({ role: m.role as "user" | "assistant", content: text });
   }
-  let instructions = systemPrompt(profile ?? null);
+  let instructions = systemPrompt(business ?? null, (materials ?? []) as Material[]);
+  if (body.deep) {
+    instructions += "\n\nРЕЖИМ «ДУМАТИ ДОВШЕ»: клієнт просить максимально глибоку і якісну роботу. Продумай задачу ретельно, перевір логіку, дай розгорнутий, конкретний результат.";
+  }
   if (body.greet) {
-    const { count } = await supabase
-      .from("messages")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id);
+    const { data: bizChats } = businessId
+      ? await supabase.from("conversations").select("id").eq("business_id", businessId)
+      : { data: [] as { id: string }[] };
+    const ids = (bizChats ?? []).map((c) => c.id);
+    const { count } = ids.length
+      ? await supabase.from("messages").select("id", { count: "exact", head: true }).in("conversation_id", ids)
+      : { count: 0 };
     instructions += "\n\n" + greetingInstruction((count ?? 0) === 0);
     input.push({ role: "user", content: "(Клієнт щойно відкрив чат. Напиши перше повідомлення.)" });
   } else {
@@ -116,15 +137,15 @@ export async function POST(req: Request) {
         let nextInput: InputItem[] = input;
         let previousResponseId: string | undefined;
 
-        for (let step = 0; step < 4; step++) {
+        for (let step = 0; step < 6; step++) {
           const events = await openai().responses.create({
             model: TEXT_MODEL,
             instructions,
             input: nextInput,
             previous_response_id: previousResponseId,
             tools: body.greet ? undefined : RESPONSE_TOOLS,
-            reasoning: reasoning(),
-            max_output_tokens: 6000,
+            reasoning: reasoning(body.deep),
+            max_output_tokens: body.deep ? 16000 : 8000,
             stream: true,
           });
 
@@ -150,13 +171,14 @@ export async function POST(req: Request) {
           if (!calls.length || !previousResponseId) break;
 
           const results = await Promise.all(
-            calls.map((c) => runTool(c.name, c.arguments, { supabase, userId: user.id, conversationId })),
+            calls.map((c) => runTool(c.name, c.arguments, { supabase, userId: user.id, conversationId, businessId })),
           );
           nextInput = results.map((r, i) => {
             allAttachments.push(...r.attachments);
             for (const a of r.attachments) send({ type: "attachment", attachment: a });
             return { type: "function_call_output" as const, call_id: calls[i].call_id, output: r.result };
           });
+          if (results.some((r) => r.stop)) break; // clarifying questions: wait for the client's answer
           if (stepText) {
             fullText += "\n\n";
             send({ type: "text", delta: "\n\n" });

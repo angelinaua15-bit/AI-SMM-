@@ -1,10 +1,20 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowUp, Loader2, Paperclip, X } from "lucide-react";
+import { ArrowUp, Brain, Loader2, Paperclip, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export function Composer({ disabled, onSend }: { disabled: boolean; onSend: (text: string, images: string[]) => void }) {
+export function Composer({
+  disabled,
+  onSend,
+  deep = false,
+  onDeepChange,
+}: {
+  disabled: boolean;
+  onSend: (text: string, images: string[]) => void;
+  deep?: boolean;
+  onDeepChange?: (v: boolean) => void;
+}) {
   const [text, setText] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -93,9 +103,23 @@ export function Composer({ disabled, onSend }: { disabled: boolean; onSend: (tex
               send();
             }
           }}
-          placeholder="Що зробимо? Пост, фото, відео, план…"
+          placeholder="Що зробимо сьогодні?"
           className="max-h-[220px] min-h-10 flex-1 resize-none bg-transparent py-2.5 text-[15px] leading-relaxed text-white placeholder:text-white/30 focus:outline-none"
         />
+        {onDeepChange && (
+          <button
+            onClick={() => onDeepChange(!deep)}
+            className={cn(
+              "flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold transition",
+              deep ? "bg-white/15 text-white ring-1 ring-white/30" : "text-white/45 hover:bg-white/5 hover:text-white",
+            )}
+            title="Думати довше: глибший аналіз і якісніший результат (повільніше)"
+            aria-pressed={deep}
+          >
+            <Brain className="size-4" />
+            <span className="hidden sm:inline">Думати довше</span>
+          </button>
+        )}
         <button
           onClick={send}
           disabled={!canSend}

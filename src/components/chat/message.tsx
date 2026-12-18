@@ -44,36 +44,29 @@ export function MessageBubble({
 
   const thinking = streaming && !message.content && !message.attachments.length;
 
+  // ChatGPT-style: the assistant's answer runs the full width, no avatar column
   return (
-    <div className="flex animate-fade-up gap-3.5">
-      <LogoMark className="mt-0.5 size-8" animated={streaming} />
-      <div className="min-w-0 flex-1 space-y-4">
-        {thinking && !activity && (
-          <div className="flex items-center gap-1.5 pt-2.5">
-            {[0, 1, 2].map((i) => (
-              <span
-                key={i}
-                className="size-2 animate-bounce rounded-full bg-white/70"
-                style={{ animationDelay: `${i * 0.15}s` }}
-              />
-            ))}
-          </div>
-        )}
-        {message.content && (
-          <div className={cn("prose-chat", streaming && !activity && "caret")}>
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
-          </div>
-        )}
-        {message.attachments.map((a, i) => (
-          <AttachmentView key={i} attachment={a} onAction={onAction} />
-        ))}
-        {activity && (
-          <div className="glass inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-sm text-white/75">
-            <Loader2 className="size-4 animate-spin text-glow-cyan" />
-            {activity}…
-          </div>
-        )}
-      </div>
+    <div className="animate-fade-up space-y-4">
+      {thinking && !activity && (
+        <div className="flex items-center gap-2.5 pt-1 text-sm text-white/50">
+          <LogoMark className="size-6" animated />
+          Думаю…
+        </div>
+      )}
+      {message.content && (
+        <div className={cn("prose-chat", streaming && !activity && "caret")}>
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
+        </div>
+      )}
+      {message.attachments.map((a, i) => (
+        <AttachmentView key={i} attachment={a} onAction={onAction} />
+      ))}
+      {activity && (
+        <div className="glass inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-sm text-white/75">
+          <Loader2 className="size-4 animate-spin" />
+          {activity}…
+        </div>
+      )}
     </div>
   );
 }

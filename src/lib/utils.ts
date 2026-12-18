@@ -11,8 +11,29 @@ export type Attachment =
   | { kind: "image"; url: string; prompt?: string; generationId?: string; source: "generated" | "upload" }
   | { kind: "video"; generationId: string; prompt: string; aspectRatio?: string; url?: string }
   | { kind: "content_plan"; title: string; items: ContentPlanItem[] }
-  | { kind: "post"; platform: string; format: string; caption: string; hashtags: string[]; visual_idea?: string; best_time?: string }
+  | {
+      kind: "post";
+      platform: string;
+      format: string;
+      caption: string;
+      hashtags: string[];
+      visual_idea?: string;
+      best_time?: string;
+      image_url?: string;
+    }
+  | { kind: "questions"; intro?: string; questions: ClarifyingQuestion[] }
+  | { kind: "feed_grid"; title: string; username?: string; bio?: string; notes?: string; tiles: FeedTile[] }
   | { kind: "error"; message: string };
+
+export type ClarifyingQuestion = { question: string; options: string[] };
+
+export type FeedTile = {
+  format: string;
+  title: string;
+  visual?: string;
+  image_url?: string;
+  color?: string;
+};
 
 export type ContentPlanItem = {
   day: string;
@@ -31,11 +52,10 @@ export type ChatMessage = {
   created_at?: string;
 };
 
-export type Profile = {
+export type Business = {
   id: string;
-  email: string | null;
-  full_name: string | null;
-  business_name: string | null;
+  user_id: string;
+  name: string;
   niche: string | null;
   description: string | null;
   audience: string | null;
@@ -52,7 +72,17 @@ export type Profile = {
   telegram: string | null;
   youtube: string | null;
   linkedin: string | null;
-  onboarded: boolean;
+  created_at?: string;
+};
+
+export type Material = {
+  id: string;
+  business_id: string;
+  kind: "image" | "text";
+  title: string | null;
+  content: string | null;
+  url: string | null;
+  created_at: string;
 };
 
 export const SOCIALS = [

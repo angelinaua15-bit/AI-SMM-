@@ -10,8 +10,8 @@ import {
   BusinessFields,
   SocialFields,
   StyleFields,
-  emptyProfile,
 } from "@/components/profile-fields";
+import { emptyBusiness } from "@/lib/profile";
 import type { ProfileInput } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 import { photo, type PhotoKey } from "@/lib/photos";
@@ -23,24 +23,24 @@ const STEPS: { title: string; sub: string; image: PhotoKey; quote: string }[] = 
   { title: "Стиль бренду", sub: "Як звучить ваш бренд. Це можна змінити будь-коли.", image: "fashionMono", quote: "Ваш голос. Ваш стиль. Щодня" },
 ];
 
-export function OnboardingWizard({ name }: { name: string }) {
+export function OnboardingWizard({ name, mode = "first" }: { name: string; mode?: "first" | "add" }) {
   const [step, setStep] = useState(0);
-  const [value, setValue] = useState<ProfileInput>({ ...emptyProfile(), full_name: name });
+  const [value, setValue] = useState<ProfileInput>(emptyBusiness());
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const router = useRouter();
 
   const canNext =
-    step === 0 ? value.business_name.trim().length > 1 && value.niche.trim().length > 1 : true;
+    step === 0 ? value.name.trim().length > 1 && value.niche.trim().length > 1 : true;
 
   async function finish() {
     setError(null);
     setPending(true);
     try {
-      const res = await fetch("/api/profile", {
+      const res = await fetch("/api/businesses", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ profile: value, complete: true }),
+        body: JSON.stringify({ business: value, fullName: name }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || "Не вдалося зберегти профіль");
@@ -87,7 +87,13 @@ export function OnboardingWizard({ name }: { name: string }) {
 
       <section className="relative bg-aurora">
         <header className="mx-auto flex max-w-2xl items-center justify-between px-6 py-7">
-          <Logo href="/onboarding" className="lg:invisible" />
+          {mode === "add" ? (
+            <a href="/app" className="text-sm font-medium text-white/60 hover:text-white">
+              ← Повернутися
+            </a>
+          ) : (
+            <Logo href="/onboarding" className="lg:invisible" />
+          )}
           <span className="text-sm text-white/45">
             Крок {step + 1} з {STEPS.length}
           </span>
@@ -110,7 +116,8 @@ export function OnboardingWizard({ name }: { name: string }) {
           </div>
 
           <div key={step} className="animate-fade-up">
-            {step === 0 && name && <div className="mb-2 text-sm font-semibold text-champagne">Привіт, {name}!</div>}
+            {step === 0 && mode === "first" && name && <div className="mb-2 text-sm font-semibold text-champagne">Привіт, {name}!</div>}
+            {step === 0 && mode === "add" && <div className="mb-2 text-sm font-semibold text-champagne">Новий бізнес</div>}
             <h1 className="text-4xl font-semibold tracking-[-0.035em] text-white md:text-5xl">{STEPS[step].title}</h1>
             <p className="mt-3 text-white/55">{STEPS[step].sub}</p>
             <div className="mt-9">
@@ -133,7 +140,7 @@ export function OnboardingWizard({ name }: { name: string }) {
                 )}
                 {last ? (
                   <Button size="lg" variant="light" className="rounded-2xl" onClick={finish} loading={pending}>
-                    <Sparkles className="size-4" /> Запустити AI-менеджера
+                    <Sparkles className="size-4" /> {mode === "add" ? "Додати бізнес" : "Запустити AI-менеджера"}
                   </Button>
                 ) : (
                   <Button size="lg" variant="light" className="rounded-2xl" onClick={() => setStep((s) => s + 1)} disabled={!canNext}>

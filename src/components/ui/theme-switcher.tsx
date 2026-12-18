@@ -1,0 +1,51 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { cn } from "@/lib/utils";
+
+export const THEMES = [
+  { id: "mono", label: "Чорно-біла", swatch: "linear-gradient(135deg,#ffffff 50%,#0b0b0c 50%)" },
+  { id: "navy", label: "Синя", swatch: "#3d6bff" },
+  { id: "violet", label: "Фіолетова", swatch: "#8b5cf6" },
+  { id: "emerald", label: "Смарагдова", swatch: "#10b981" },
+  { id: "sunset", label: "Помаранчева", swatch: "#f97316" },
+] as const;
+
+const listeners = new Set<() => void>();
+function subscribe(cb: () => void) {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+}
+const current = () => document.documentElement.dataset.theme || "mono";
+
+export function setTheme(id: string) {
+  document.documentElement.dataset.theme = id;
+  try {
+    localStorage.setItem("theme", id);
+  } catch {}
+  listeners.forEach((l) => l());
+}
+
+/** Row of colour dots; the choice is remembered in this browser. */
+export function ThemeSwitcher({ className }: { className?: string }) {
+  const theme = useSyncExternalStore(subscribe, current, () => "mono");
+  return (
+    <div className={cn("flex items-center gap-1.5", className)} role="radiogroup" aria-label="Колір теми">
+      {THEMES.map((t) => (
+        <button
+          key={t.id}
+          role="radio"
+          aria-checked={theme === t.id}
+          title={t.label}
+          aria-label={t.label}
+          onClick={() => setTheme(t.id)}
+          className={cn(
+            "size-6 rounded-full ring-1 ring-white/20 transition",
+            theme === t.id ? "scale-110 ring-2 ring-white ring-offset-2 ring-offset-ink-900" : "hover:scale-110",
+          )}
+          style={{ background: t.swatch }}
+        />
+      ))}
+    </div>
+  );
+}
