@@ -162,7 +162,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/app/an
             ) : (
               <svg viewBox={`0 0 ${W} ${H + 24}`} className="mt-5 w-full" role="img" aria-label="Активність по днях">
                 {[0.25, 0.5, 0.75, 1].map((t) => (
-                  <line key={t} x1="0" x2={W} y1={H - H * t} y2={H - H * t} stroke="rgba(255,255,255,0.06)" />
+                  <line key={t} x1="0" x2={W} y1={H - H * t} y2={H - H * t} stroke="var(--fg)" strokeOpacity="0.06" />
                 ))}
                 {days.map((d, i) => {
                   const hr = (d.requests / max) * H;
@@ -172,10 +172,10 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/app/an
                   return (
                     <g key={d.key}>
                       <title>{`${d.label}: запитів ${d.requests}, фото/відео ${d.media}`}</title>
-                      <rect x={x} y={H - hr} width={w} height={hr} rx="2" fill="#ffffff" />
+                      <rect x={x} y={H - hr} width={w} height={hr} rx="2" fill="var(--fg)" />
                       <rect x={x} y={H - hr - hm} width={w} height={hm} rx="2" fill="var(--accent-soft)" fillOpacity="0.5" />
                       {i % 5 === 0 && (
-                        <text x={x + w / 2} y={H + 17} textAnchor="middle" fontSize="11" fill="rgba(255,255,255,0.4)">
+                        <text x={x + w / 2} y={H + 17} textAnchor="middle" fontSize="11" fill="var(--fg)" fillOpacity="0.4">
                           {d.label}
                         </text>
                       )}

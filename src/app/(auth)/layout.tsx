@@ -1,4 +1,5 @@
 import { Logo } from "@/components/ui/logo";
+import { ModeToggle } from "@/components/ui/theme-switcher";
 import { Marquee } from "@/components/ui/motion";
 import { photo, type PhotoKey } from "@/lib/photos";
 
@@ -45,6 +46,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
       {/* Form side */}
       <section className="relative flex items-center justify-center bg-aurora px-6 py-16">
+        <ModeToggle className="absolute right-5 top-5" />
         <div className="w-full max-w-[420px]">
           <Logo className="mb-12 lg:hidden" />
           {children}

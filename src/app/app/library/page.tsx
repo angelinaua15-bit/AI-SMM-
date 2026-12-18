@@ -73,7 +73,7 @@ export default async function LibraryPage({ searchParams }: PageProps<"/app/libr
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={g.url} alt={g.prompt} loading="lazy" className="block w-full" />
                 )}
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 opacity-0 transition group-hover:opacity-100">
+                <div className="on-media pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 opacity-0 transition group-hover:opacity-100">
                   <p className="line-clamp-2 text-xs text-white/80">{g.prompt}</p>
                   <div className="pointer-events-auto mt-2 flex gap-2">
                     {g.url && (

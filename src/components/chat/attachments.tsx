@@ -73,7 +73,7 @@ function IconButton({
   label: string;
 }) {
   const cls =
-    "inline-flex h-8 items-center gap-1.5 rounded-lg bg-black/40 px-2.5 text-xs font-semibold text-white backdrop-blur transition hover:bg-black/60";
+    "on-media inline-flex h-8 items-center gap-1.5 rounded-lg bg-black/40 px-2.5 text-xs font-semibold text-white backdrop-blur transition hover:bg-black/60";
   return href ? (
     <a href={href} target="_blank" rel="noreferrer" download className={cls} aria-label={label}>
       {children}
@@ -390,7 +390,7 @@ function FeedGridCard({
       </div>
       <div className="grid gap-5 p-4 md:grid-cols-[minmax(0,340px)_1fr] md:p-5">
         {/* phone-like profile */}
-        <div className="mx-auto w-full max-w-[340px] rounded-[26px] border border-white/10 bg-black p-3">
+        <div className="on-media mx-auto w-full max-w-[340px] rounded-[26px] border border-white/10 bg-black p-3">
           <div className="flex items-center gap-3 px-1 pb-3 pt-1">
             <span className="grid size-14 shrink-0 place-items-center rounded-full bg-gradient-to-tr from-champagne to-white p-[2px]">
               <span className="grid size-full place-items-center rounded-full bg-black text-lg font-bold text-white">

@@ -5,7 +5,7 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "AI SMM Studio";
+export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "mediAIlux";
 
 export type Attachment =
   | { kind: "image"; url: string; prompt?: string; generationId?: string; source: "generated" | "upload" }

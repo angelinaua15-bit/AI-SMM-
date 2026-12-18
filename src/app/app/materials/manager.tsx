@@ -156,10 +156,10 @@ export function MaterialsManager({ initial }: { initial: Material[] }) {
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={m.url!} alt={m.title || ""} loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-105" />
                     <div className="absolute right-2 top-2 flex gap-1 opacity-0 transition group-hover:opacity-100 max-md:opacity-100">
-                      <button onClick={() => edit(m)} className="grid size-7 place-items-center rounded-lg bg-black/60 text-white/85 hover:text-white" aria-label="Редагувати">
+                      <button onClick={() => edit(m)} className="grid size-7 place-items-center on-media rounded-lg bg-black/60 text-white/85 hover:text-white" aria-label="Редагувати">
                         <Pencil className="size-3.5" />
                       </button>
-                      <button onClick={() => remove(m)} className="grid size-7 place-items-center rounded-lg bg-black/60 text-white/85 hover:text-red-300" aria-label="Видалити">
+                      <button onClick={() => remove(m)} className="grid size-7 place-items-center on-media rounded-lg bg-black/60 text-white/85 hover:text-red-300" aria-label="Видалити">
                         <Trash2 className="size-3.5" />
                       </button>
                     </div>

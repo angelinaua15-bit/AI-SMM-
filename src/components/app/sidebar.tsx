@@ -22,7 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
-import { ThemeSwitcher } from "@/components/ui/theme-switcher";
+import { ModeToggle, ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { cn } from "@/lib/utils";
 
 type Conv = { id: string; title: string; updated_at: string; business_id: string | null };
@@ -300,7 +300,7 @@ export function Sidebar({
 
         <div className="space-y-3 border-t border-white/[0.06] p-3">
           <div className="flex items-center justify-between px-1">
-            <span className="text-xs text-white/40">Тема</span>
+            <ModeToggle className="size-8" />
             <ThemeSwitcher />
           </div>
           <div className="flex items-center gap-3 rounded-2xl bg-white/[0.03] p-2.5">

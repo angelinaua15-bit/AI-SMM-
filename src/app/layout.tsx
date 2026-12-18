@@ -16,11 +16,11 @@ export const viewport: Viewport = {
 };
 
 // Applies the saved colour theme before the first paint, so there is no flash.
-const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}`;
+const THEME_SCRIPT = `try{var d=document.documentElement,t=localStorage.getItem("theme"),m=localStorage.getItem("mode");if(t)d.dataset.theme=t;if(m)d.dataset.mode=m}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="uk" className="h-full" data-theme="mono" suppressHydrationWarning>
+    <html lang="uk" className="h-full" data-theme="mono" data-mode="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>

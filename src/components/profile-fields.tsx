@@ -68,7 +68,7 @@ export function BusinessFields({ value, onChange }: Props) {
                   className={cn("absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-110", !active && "opacity-70")}
                 />
                 <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
-                <span className="absolute inset-x-2 bottom-2 text-[12px] font-semibold leading-tight text-white">{n}</span>
+                <span className="on-media absolute inset-x-2 bottom-2 text-[12px] font-semibold leading-tight text-white">{n}</span>
                 {active && (
                   <span className="absolute right-2 top-2 grid size-5 place-items-center rounded-full bg-white text-[11px] font-bold text-ink-950">✓</span>
                 )}

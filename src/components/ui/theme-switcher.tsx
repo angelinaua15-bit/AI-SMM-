@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const THEMES = [
@@ -47,5 +48,36 @@ export function ThemeSwitcher({ className }: { className?: string }) {
         />
       ))}
     </div>
+  );
+}
+
+const currentMode = () => document.documentElement.dataset.mode || "dark";
+
+export function setMode(mode: "dark" | "light") {
+  document.documentElement.dataset.mode = mode;
+  try {
+    localStorage.setItem("mode", mode);
+  } catch {}
+  listeners.forEach((l) => l());
+}
+
+/** Sun / moon switch between the light and dark versions of the current theme. */
+export function ModeToggle({ className }: { className?: string }) {
+  const mode = useSyncExternalStore(subscribe, currentMode, () => "dark");
+  const light = mode === "light";
+  return (
+    <button
+      type="button"
+      onClick={() => setMode(light ? "dark" : "light")}
+      aria-label={light ? "Увімкнути темну тему" : "Увімкнути світлу тему"}
+      title={light ? "Темна тема" : "Світла тема"}
+      className={cn(
+        "relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border border-white/10 bg-white/[0.04] text-white/80 transition hover:bg-white/[0.08] hover:text-white",
+        className,
+      )}
+    >
+      <Sun className={cn("absolute size-[17px] transition duration-500", light ? "rotate-0 scale-100 opacity-100" : "-rotate-90 scale-50 opacity-0")} />
+      <Moon className={cn("absolute size-[17px] transition duration-500", light ? "rotate-90 scale-50 opacity-0" : "rotate-0 scale-100 opacity-100")} />
+    </button>
   );
 }

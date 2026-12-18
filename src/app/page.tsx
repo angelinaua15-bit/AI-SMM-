@@ -5,8 +5,6 @@ import { Marquee, Reveal } from "@/components/ui/motion";
 import { LandingNav } from "@/components/landing/nav";
 import { PromptBar } from "@/components/landing/prompt-bar";
 import {
-  AudienceSection,
-  CompareSection,
   CtaSection,
   FaqSection,
   FeaturesSection,
@@ -42,7 +40,7 @@ const PLATFORMS = ["Instagram", "Reels", "Stories", "TikTok", "Facebook", "Teleg
 function ShowcaseCard({ img, format, ratio, prompt }: Showcase) {
   const moving = format === "Reels" || format === "Stories";
   return (
-    <figure className={`group relative mr-4 w-[220px] shrink-0 overflow-hidden rounded-3xl bg-ink-800 md:w-[260px] ${ratio}`}>
+    <figure className={`on-media group relative mr-4 w-[220px] shrink-0 overflow-hidden rounded-3xl bg-ink-800 md:w-[260px] ${ratio}`}>
       <img src={photo(img)} alt={prompt} loading="lazy" className="absolute inset-0 size-full object-cover transition duration-[1.2s] group-hover:scale-110" />
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/20" />
       <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
@@ -80,7 +78,7 @@ export default function Landing() {
             </div>
           ))}
         </div>
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_62%_58%_at_50%_46%,rgba(4,5,10,0.94)_0%,rgba(4,5,10,0.78)_45%,rgba(4,5,10,0.35)_100%)]" />
+        <div className="hero-veil absolute inset-0" />
         <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-ink-950 to-transparent" />
         <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-ink-950 to-transparent" />
 
@@ -95,7 +93,7 @@ export default function Landing() {
             <span className="font-serif-italic font-normal text-accent">зупиняє скрол</span>
           </h1>
           <p className="animate-fade-up mx-auto mt-7 max-w-xl text-[17px] leading-relaxed text-white/60 [animation-delay:160ms] md:text-lg">
-            Ваш особистий AI SMM-менеджер. Пишете, що потрібно, — отримуєте стратегію, пости, фото й відео у
+            Ваш особистий AI-менеджер соцмереж. Пишете, що потрібно, — отримуєте стратегію, пости, фото й відео у
             стилі вашого бренду.
           </p>
           <div className="animate-fade-up mt-10 [animation-delay:240ms]">
@@ -155,7 +153,7 @@ export default function Landing() {
         <div className="grid gap-4 md:grid-cols-6">
           {/* Video */}
           <Reveal className="md:col-span-4">
-            <div className="group relative h-full min-h-[460px] overflow-hidden rounded-[32px] bg-ink-800">
+            <div className="on-media group relative h-full min-h-[460px] overflow-hidden rounded-[32px] bg-ink-800 text-white">
               <img src={photo("chefSauce", 1400)} alt="Відео для Reels" className="absolute inset-0 size-full animate-kenburns object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-black/10" />
               <div className="absolute left-6 top-6 flex items-center gap-2 rounded-full bg-black/40 px-3 py-1.5 text-xs font-semibold backdrop-blur-md">
@@ -196,8 +194,6 @@ export default function Landing() {
       </section>
 
       <HowSection />
-      <AudienceSection />
-      <CompareSection />
       <FaqSection />
       <CtaSection />
 
