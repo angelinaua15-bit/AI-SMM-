@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, FileText, FolderOpen, ImageIcon, LayoutGrid, MessageSquare, Video } from "lucide-react";
+import { CalendarCheck, CalendarDays, FileText, FolderOpen, ImageIcon, LayoutGrid, MessageSquare, Video } from "lucide-react";
 import { MobileMenuButton } from "@/components/app/sidebar";
 import { getWorkspace } from "@/lib/workspace";
 import type { Attachment } from "@/lib/utils";
@@ -82,6 +82,14 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/app/an
         .gte("created_at", since90.toISOString())
         .limit(2000)
     : { data: [] as { attachments: Attachment[] }[] };
+  const [{ count: planned }, { count: published }] = await Promise.all([
+    supabase.from("calendar_items").select("id", { count: "exact", head: true }).eq("business_id", selected.id),
+    supabase
+      .from("calendar_items")
+      .select("id", { count: "exact", head: true })
+      .eq("business_id", selected.id)
+      .eq("status", "published"),
+  ]);
   const produced = { post: 0, content_plan: 0, feed_grid: 0 };
   for (const a of answers ?? []) {
     for (const att of (a.attachments as Attachment[]) ?? []) {
@@ -187,6 +195,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/app/an
                 { icon: LayoutGrid, label: "Сіток профілю", value: produced.feed_grid },
                 { icon: ImageIcon, label: "Фото", value: current.images },
                 { icon: Video, label: "Відео", value: current.videos },
+                { icon: CalendarCheck, label: "Опубліковано з календаря", value: `${published ?? 0} / ${planned ?? 0}` },
               ].map(({ icon: Icon, label, value }) => (
                 <div key={label} className="flex items-center gap-3 rounded-xl bg-white/[0.03] px-3.5 py-3">
                   <Icon className="size-4 text-white/45" />

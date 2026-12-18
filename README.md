@@ -21,6 +21,10 @@ An AI SMM manager in a chat. The client signs up with email, tells the platform 
 - **Clarifying questions:** before big tasks the AI asks 1–3 questions with tappable answers.
 - **Page analysis and grid:** the AI reads the website or a public page (`fetch_page`), analyses uploaded screenshots, and draws an Instagram profile mockup (`create_feed_grid`), optionally generating visuals for every tile.
 - **«Думати довше»:** a deep mode with higher reasoning effort for analysis and strategy.
+- **AI vision for materials:** every uploaded photo is described by the AI (what it shows, mood, best use), so the AI picks the right photo for each post or grid tile.
+- **Brand visuals from real photos:** `generate_image` can take the business's own photos as references (`reference_image_urls`) and keep the real product in a new scene.
+- **Content calendar:** add a content plan or a post to the calendar in one click; month grid on desktop, agenda on phone, statuses «Заплановано / Готово / Опубліковано», move dates, create the post from any item.
+- **Chat controls:** stop a reply, copy an answer, regenerate the last answer.
 - **Analytics** per business: requests, photos, videos, materials, 30-day activity, what the AI produced, and a comparison table.
 - **Chat search** across all chats by chat title and business name.
 - **Themes:** black & white by default, plus navy, violet, emerald and orange; chosen in the sidebar and remembered in the browser.
@@ -34,7 +38,7 @@ An AI SMM manager in a chat. The client signs up with email, tells the platform 
 
 ### 1. Supabase
 1. Create a project at [supabase.com](https://supabase.com).
-2. **SQL Editor →** run `supabase/migrations/0001_init.sql`, then `0002_businesses_materials.sql`. This creates the tables, RLS and the `media` bucket.
+2. **SQL Editor →** run the files in `supabase/migrations/` in order (`0001`, `0002`, `0003`). This creates the tables, RLS and the `media` bucket.
 3. **Authentication → URL Configuration:** set the Site URL (for example `https://your-domain.com`) and add `https://your-domain.com/auth/callback` to Redirect URLs (plus `http://localhost:3000/auth/callback` for local development).
 4. **Project Settings → API:** copy the URL, the `anon` key and the `service_role` key.
 

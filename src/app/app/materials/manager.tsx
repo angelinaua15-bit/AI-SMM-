@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { FileText, ImagePlus, Loader2, Plus, Sparkles, Trash2, Upload } from "lucide-react";
+import { Eye, FileText, ImagePlus, Loader2, Pencil, Plus, Sparkles, Trash2, Upload } from "lucide-react";
 import { Button, Input, Label, Textarea } from "@/components/ui/primitives";
 import type { Material } from "@/lib/utils";
 import { cn } from "@/lib/utils";
@@ -54,6 +54,31 @@ export function MaterialsManager({ initial }: { initial: Material[] }) {
     setItems((prev) => [json.material, ...prev]);
     setTitle("");
     setContent("");
+  }
+
+  const [describing, setDescribing] = useState<string | null>(null);
+
+  async function describe(m: Material) {
+    setDescribing(m.id);
+    setError(null);
+    const res = await fetch(`/api/materials/${m.id}`, { method: "PATCH", body: JSON.stringify({ describe: true }) });
+    const json = await res.json().catch(() => ({}));
+    setDescribing(null);
+    if (json.material) setItems((prev) => prev.map((x) => (x.id === m.id ? json.material : x)));
+    else setError(json.error || "Не вдалося описати фото");
+  }
+
+  async function edit(m: Material) {
+    const title = window.prompt("Назва", m.title || "");
+    if (title === null) return;
+    const content =
+      m.kind === "image"
+        ? window.prompt("Опис фото (що на ньому і для чого підходить)", m.content || "")
+        : m.content;
+    if (content === null) return;
+    const res = await fetch(`/api/materials/${m.id}`, { method: "PATCH", body: JSON.stringify({ title, content }) });
+    const json = await res.json().catch(() => ({}));
+    if (json.material) setItems((prev) => prev.map((x) => (x.id === m.id ? json.material : x)));
   }
 
   async function remove(m: Material) {
@@ -116,22 +141,45 @@ export function MaterialsManager({ initial }: { initial: Material[] }) {
               {uploading ? <Loader2 className="size-5 animate-spin" /> : <Upload className="size-5" />}
             </span>
             <span className="font-semibold text-white">
-              {uploading ? `Завантажую… залишилось ${uploading}` : "Перетягніть фото сюди або натисніть"}
+              {uploading ? `Завантажую й аналізую… залишилось ${uploading}` : "Перетягніть фото сюди або натисніть"}
             </span>
-            <span className="text-sm text-white/45">Фото продуктів, команди, інтер&apos;єру, роботи — JPG, PNG, WEBP до 10 МБ</span>
+            <span className="text-sm text-white/45">
+              Фото продуктів, команди, інтер&apos;єру, робіт — JPG, PNG, WEBP до 10 МБ. AI сам опише кожне фото.
+            </span>
           </button>
 
           {images.length > 0 ? (
             <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {images.map((m) => (
-                <figure key={m.id} className="group relative aspect-square overflow-hidden rounded-2xl bg-ink-800 ring-1 ring-white/10">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={m.url!} alt={m.title || ""} loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-105" />
-                  <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/80 to-transparent p-2.5">
-                    <span className="truncate text-xs font-medium text-white">{m.title}</span>
-                    <button onClick={() => remove(m)} className="grid size-7 shrink-0 place-items-center rounded-lg bg-black/50 text-white/80 opacity-0 transition hover:text-red-300 group-hover:opacity-100 max-md:opacity-100" aria-label="Видалити">
-                      <Trash2 className="size-3.5" />
-                    </button>
+                <figure key={m.id} className="group overflow-hidden rounded-2xl bg-ink-900 ring-1 ring-white/10">
+                  <div className="relative aspect-square overflow-hidden bg-ink-800">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={m.url!} alt={m.title || ""} loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-105" />
+                    <div className="absolute right-2 top-2 flex gap-1 opacity-0 transition group-hover:opacity-100 max-md:opacity-100">
+                      <button onClick={() => edit(m)} className="grid size-7 place-items-center rounded-lg bg-black/60 text-white/85 hover:text-white" aria-label="Редагувати">
+                        <Pencil className="size-3.5" />
+                      </button>
+                      <button onClick={() => remove(m)} className="grid size-7 place-items-center rounded-lg bg-black/60 text-white/85 hover:text-red-300" aria-label="Видалити">
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                  <figcaption className="space-y-1 p-3">
+                    <div className="truncate text-sm font-semibold text-white">{m.title}</div>
+                    {m.content ? (
+                      <p className="line-clamp-3 text-xs leading-relaxed text-white/50" title={m.content}>
+                        {m.content}
+                      </p>
+                    ) : (
+                      <button
+                        onClick={() => describe(m)}
+                        disabled={describing === m.id}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/60 hover:text-white disabled:opacity-60"
+                      >
+                        {describing === m.id ? <Loader2 className="size-3.5 animate-spin" /> : <Eye className="size-3.5" />}
+                        Описати за допомогою AI
+                      </button>
+                    )}
                   </figcaption>
                 </figure>
               ))}

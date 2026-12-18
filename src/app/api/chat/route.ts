@@ -1,6 +1,6 @@
 import type OpenAI from "openai";
 import { getUser } from "@/lib/supabase/server";
-import { openai, TEXT_MODEL } from "@/lib/ai/openai";
+import { openai, reasoning, TEXT_MODEL } from "@/lib/ai/openai";
 import { RESPONSE_TOOLS, runTool } from "@/lib/ai/tools";
 import { systemPrompt, greetingInstruction } from "@/lib/ai/prompts";
 import type { Attachment, Business, Material } from "@/lib/utils";
@@ -14,18 +14,9 @@ type Body = {
   images?: string[];
   greet?: boolean;
   deep?: boolean;
+  regenerate?: boolean;
 };
 
-/**
- * Reasoning effort for the text model; "off" sends no reasoning setting at all.
- * «Думати довше» in the composer raises it for deep analysis.
- */
-function reasoning(deep?: boolean): OpenAI.Responses.ResponseCreateParams["reasoning"] {
-  const effort = (process.env.OPENAI_REASONING_EFFORT || "low").toLowerCase();
-  if (effort === "off") return undefined;
-  if (deep) return { effort: (process.env.OPENAI_DEEP_REASONING_EFFORT || "high") as OpenAI.ReasoningEffort };
-  return { effort: effort as OpenAI.ReasoningEffort };
-}
 
 function summarize(att: Attachment[]): string {
   return att
@@ -66,6 +57,18 @@ export async function POST(req: Request) {
   if (!conversation) return new Response("Not found", { status: 404 });
   const businessId: string | null = conversation.business_id;
 
+  // «Перегенерувати»: drop the last answer, then answer the same request again
+  if (body.regenerate) {
+    const { data: last } = await supabase
+      .from("messages")
+      .select("id, role")
+      .eq("conversation_id", conversationId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (last?.role === "assistant") await supabase.from("messages").delete().eq("id", last.id);
+  }
+
   const [{ data: business }, { data: materials }, { data: history }] = await Promise.all([
     businessId
       ? supabase.from("businesses").select("*").eq("id", businessId).maybeSingle<Business>()
@@ -82,7 +85,7 @@ export async function POST(req: Request) {
   ]);
 
   const userImages: Attachment[] = (body.images || []).map((url) => ({ kind: "image", url, source: "upload" }));
-  if (!body.greet) {
+  if (!body.greet && !body.regenerate) {
     if (!body.message?.trim() && !userImages.length) return new Response("Empty", { status: 400 });
     await supabase.from("messages").insert({
       conversation_id: conversationId,
@@ -114,7 +117,7 @@ export async function POST(req: Request) {
       : { count: 0 };
     instructions += "\n\n" + greetingInstruction((count ?? 0) === 0);
     input.push({ role: "user", content: "(Клієнт щойно відкрив чат. Напиши перше повідомлення.)" });
-  } else {
+  } else if (!body.regenerate) {
     const urls = userImages.map((a) => (a as { url: string }).url);
     input.push({
       role: "user",
@@ -127,27 +130,43 @@ export async function POST(req: Request) {
   }
 
   const encoder = new TextEncoder();
+  let aborted = false;
+  req.signal.addEventListener("abort", () => {
+    aborted = true;
+  });
+
   const stream = new ReadableStream({
     async start(controller) {
-      const send = (obj: unknown) => controller.enqueue(encoder.encode(JSON.stringify(obj) + "\n"));
+      const send = (obj: unknown) => {
+        if (aborted) return;
+        try {
+          controller.enqueue(encoder.encode(JSON.stringify(obj) + "\n"));
+        } catch {
+          aborted = true; // the client went away («Стоп» or closed tab)
+        }
+      };
       let fullText = "";
       const allAttachments: Attachment[] = [];
+      let failure: string | null = null;
 
       try {
         let nextInput: InputItem[] = input;
         let previousResponseId: string | undefined;
 
-        for (let step = 0; step < 6; step++) {
-          const events = await openai().responses.create({
-            model: TEXT_MODEL,
-            instructions,
-            input: nextInput,
-            previous_response_id: previousResponseId,
-            tools: body.greet ? undefined : RESPONSE_TOOLS,
-            reasoning: reasoning(body.deep),
-            max_output_tokens: body.deep ? 16000 : 8000,
-            stream: true,
-          });
+        for (let step = 0; step < 6 && !aborted; step++) {
+          const events = await openai().responses.create(
+            {
+              model: TEXT_MODEL,
+              instructions,
+              input: nextInput,
+              previous_response_id: previousResponseId,
+              tools: body.greet ? undefined : RESPONSE_TOOLS,
+              reasoning: reasoning(body.deep),
+              max_output_tokens: body.deep ? 16000 : 8000,
+              stream: true,
+            },
+            { signal: req.signal },
+          );
 
           let stepText = "";
           const calls: OpenAI.Responses.ResponseFunctionToolCall[] = [];
@@ -168,7 +187,7 @@ export async function POST(req: Request) {
             }
           }
           fullText += stepText;
-          if (!calls.length || !previousResponseId) break;
+          if (aborted || !calls.length || !previousResponseId) break;
 
           const results = await Promise.all(
             calls.map((c) => runTool(c.name, c.arguments, { supabase, userId: user.id, conversationId, businessId })),
@@ -184,35 +203,47 @@ export async function POST(req: Request) {
             send({ type: "text", delta: "\n\n" });
           }
         }
+      } catch (e) {
+        if (!aborted) failure = e instanceof Error ? e.message : "Сталася помилка";
+      }
 
-        const { data: saved } = await supabase
-          .from("messages")
-          .insert({
-            conversation_id: conversationId,
-            user_id: user.id,
-            role: "assistant",
-            content: fullText.trim(),
-            attachments: allAttachments,
-          })
-          .select("id")
-          .single();
-
-        let title: string | undefined;
-        if (!body.greet && conversation.title === "Новий чат" && body.message) {
+      // Keep whatever was produced — also after «Стоп»
+      let savedId: string | undefined;
+      let title: string | undefined;
+      try {
+        if (fullText.trim() || allAttachments.length) {
+          const { data: saved } = await supabase
+            .from("messages")
+            .insert({
+              conversation_id: conversationId,
+              user_id: user.id,
+              role: "assistant",
+              content: fullText.trim() + (aborted ? "\n\n_(зупинено)_" : ""),
+              attachments: allAttachments,
+            })
+            .select("id")
+            .single();
+          savedId = saved?.id;
+        }
+        if (!body.greet && !body.regenerate && conversation.title === "Новий чат" && body.message) {
           title = body.message.trim().replace(/\s+/g, " ").slice(0, 48);
         }
         await supabase
           .from("conversations")
           .update({ updated_at: new Date().toISOString(), ...(title ? { title } : {}) })
           .eq("id", conversationId);
-
-        send({ type: "done", messageId: saved?.id, title });
-      } catch (e) {
-        const message = e instanceof Error ? e.message : "Сталася помилка";
-        send({ type: "error", message });
-      } finally {
-        controller.close();
+      } catch {
+        // saving is best-effort; the answer was already streamed
       }
+
+      if (failure) send({ type: "error", message: failure });
+      send({ type: "done", messageId: savedId, title });
+      try {
+        controller.close();
+      } catch {}
+    },
+    cancel() {
+      aborted = true;
     },
   });
 

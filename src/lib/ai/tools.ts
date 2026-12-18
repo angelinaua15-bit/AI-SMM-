@@ -1,7 +1,7 @@
 import "server-only";
 import type OpenAI from "openai";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { openai, IMAGE_MODEL } from "@/lib/ai/openai";
+import { openai, IMAGE_MODEL, isOwnStorageUrl, urlToFile } from "@/lib/ai/openai";
 import { uploadToStorage } from "@/lib/storage";
 import { createKlingVideo, klingConfigured, KLING_MODEL } from "@/lib/kling";
 import type { Attachment, ClarifyingQuestion, FeedTile } from "@/lib/utils";
@@ -65,6 +65,7 @@ export const RESPONSE_TOOLS: OpenAI.Responses.FunctionTool[] = [
               visual: { type: "string", description: "Опис візуалу українською." },
               image_url: { type: "string", description: "URL фото з матеріалів клієнта, якщо підходить." },
               image_prompt: { type: "string", description: "Промпт англійською для генерації, якщо немає image_url." },
+              reference_image_url: { type: "string", description: "Фото з матеріалів як основа для згенерованого візуалу." },
               color: { type: "string", description: "Домінантний колір плитки, hex." },
             },
             required: ["format", "title"],
@@ -80,6 +81,12 @@ export const RESPONSE_TOOLS: OpenAI.Responses.FunctionTool[] = [
       prompt: { type: "string", description: "Детальний промпт англійською." },
       aspect_ratio: { type: "string", enum: ["1:1", "4:5", "9:16", "16:9"] },
       count: { type: "integer", minimum: 1, maximum: 4, description: "Кількість варіантів." },
+      reference_image_urls: {
+        type: "array",
+        maxItems: 3,
+        items: { type: "string" },
+        description: "Фото з матеріалів клієнта (URL), щоб зберегти реальний продукт, людей чи інтер'єр у новій сцені.",
+      },
     },
     required: ["prompt", "aspect_ratio"],
   }),
@@ -323,15 +330,31 @@ async function fetchPage(raw: string): Promise<ToolResult> {
 
 /* ───────────────────────── images ───────────────────────── */
 
-async function generateOne(prompt: string, ratio: string, ctx: ToolCtx): Promise<string> {
-  const res = await openai().images.generate({
-    model: IMAGE_MODEL,
-    prompt,
-    n: 1,
-    size: (SIZE[ratio] || "1024x1024") as "1024x1024",
-    quality: (process.env.OPENAI_IMAGE_QUALITY as "medium") || "medium",
-    output_format: "webp",
-  });
+function cleanRefs(urls: unknown): string[] {
+  return (Array.isArray(urls) ? urls : [urls])
+    .filter((u): u is string => typeof u === "string" && isOwnStorageUrl(u))
+    .slice(0, 3);
+}
+
+/**
+ * One image. With references (the client's own photos) it uses the edit endpoint,
+ * so the real product / people / interior stay recognisable in the new scene.
+ */
+async function generateOne(prompt: string, ratio: string, ctx: ToolCtx, refs: string[] = []): Promise<string> {
+  const size = (SIZE[ratio] || "1024x1024") as "1024x1024";
+  const quality = (process.env.OPENAI_IMAGE_QUALITY as "medium") || "medium";
+  const res = refs.length
+    ? await openai().images.edit({
+        model: IMAGE_MODEL,
+        image: await Promise.all(refs.map((u, i) => urlToFile(u, `reference-${i + 1}`))),
+        prompt: `${prompt}\n\nKeep the real product, people and details from the reference photo(s) recognisable and accurate; create a new, polished social-media scene.`,
+        n: 1,
+        size,
+        quality,
+        input_fidelity: "high",
+        output_format: "webp",
+      })
+    : await openai().images.generate({ model: IMAGE_MODEL, prompt, n: 1, size, quality, output_format: "webp" });
   const b64 = res.data?.[0]?.b64_json;
   if (!b64) throw new Error("Модель не повернула зображення.");
   const url = await uploadToStorage(ctx.userId, Buffer.from(b64, "base64"), "webp", "image/webp");
@@ -359,7 +382,8 @@ async function generateImages(args: Params, ctx: ToolCtx): Promise<ToolResult> {
   if (used + count > DAILY_IMAGE_LIMIT) {
     throw new Error(`Денний ліміт зображень вичерпано (${DAILY_IMAGE_LIMIT}). Спробуйте завтра.`);
   }
-  const urls = await Promise.all(Array.from({ length: count }, () => generateOne(prompt, ratio, ctx)));
+  const refs = cleanRefs(args.reference_image_urls);
+  const urls = await Promise.all(Array.from({ length: count }, () => generateOne(prompt, ratio, ctx, refs)));
   return {
     attachments: urls.map((url) => ({ kind: "image" as const, url, prompt, source: "generated" as const })),
     result: `Згенеровано ${urls.length} зображ. і показано клієнту. URL: ${urls.join(", ")}`,
@@ -368,7 +392,7 @@ async function generateImages(args: Params, ctx: ToolCtx): Promise<ToolResult> {
 
 /* ───────────────────────── feed grid ───────────────────────── */
 
-type RawTile = FeedTile & { image_prompt?: string };
+type RawTile = FeedTile & { image_prompt?: string; reference_image_url?: string };
 
 async function createFeedGrid(args: Params, ctx: ToolCtx): Promise<ToolResult> {
   const raw = (Array.isArray(args.tiles) ? args.tiles : []).slice(0, 12) as RawTile[];
@@ -378,6 +402,7 @@ async function createFeedGrid(args: Params, ctx: ToolCtx): Promise<ToolResult> {
     visual: t?.visual ? String(t.visual) : undefined,
     image_url: typeof t?.image_url === "string" && t.image_url.startsWith("http") ? t.image_url : undefined,
     image_prompt: t?.image_prompt ? String(t.image_prompt) : undefined,
+    reference_image_url: t?.reference_image_url ? String(t.reference_image_url) : undefined,
     color: typeof t?.color === "string" && /^#[0-9a-f]{3,8}$/i.test(t.color) ? t.color : undefined,
   }));
 
@@ -386,7 +411,9 @@ async function createFeedGrid(args: Params, ctx: ToolCtx): Promise<ToolResult> {
     const todo = tiles.filter((t) => !t.image_url && t.image_prompt).slice(0, 9);
     const used = await usedToday(ctx.supabase, ctx.userId, "image");
     const batch = todo.slice(0, Math.max(0, DAILY_IMAGE_LIMIT - used));
-    const results = await Promise.allSettled(batch.map((t) => generateOne(t.image_prompt!, "1:1", ctx)));
+    const results = await Promise.allSettled(
+      batch.map((t) => generateOne(t.image_prompt!, "4:5", ctx, cleanRefs(t.reference_image_url))),
+    );
     results.forEach((r, i) => {
       if (r.status === "fulfilled") batch[i].image_url = r.value;
     });

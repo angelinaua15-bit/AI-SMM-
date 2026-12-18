@@ -2,7 +2,8 @@
 
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Loader2 } from "lucide-react";
+import { useState } from "react";
+import { Check, Copy, Loader2, RotateCcw } from "lucide-react";
 import { LogoMark } from "@/components/ui/logo";
 import type { ChatMessage } from "@/lib/utils";
 import { cn } from "@/lib/utils";
@@ -13,12 +14,15 @@ export function MessageBubble({
   streaming,
   activity,
   onAction,
+  onRegenerate,
 }: {
   message: ChatMessage;
   streaming: boolean;
   activity: string | null;
   onAction: (text: string) => void;
+  onRegenerate?: () => void;
 }) {
+  const [copied, setCopied] = useState(false);
   if (message.role === "user") {
     const images = message.attachments.filter((a) => a.kind === "image");
     return (
@@ -65,6 +69,32 @@ export function MessageBubble({
         <div className="glass inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-sm text-white/75">
           <Loader2 className="size-4 animate-spin" />
           {activity}…
+        </div>
+      )}
+      {!streaming && message.content && (
+        <div className="-ml-1.5 flex items-center gap-1 text-white/40">
+          <button
+            onClick={async () => {
+              await navigator.clipboard.writeText(message.content);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1500);
+            }}
+            className="grid size-8 place-items-center rounded-lg transition hover:bg-white/5 hover:text-white"
+            title="Копіювати"
+            aria-label="Копіювати відповідь"
+          >
+            {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+          </button>
+          {onRegenerate && (
+            <button
+              onClick={onRegenerate}
+              className="grid size-8 place-items-center rounded-lg transition hover:bg-white/5 hover:text-white"
+              title="Перегенерувати"
+              aria-label="Перегенерувати відповідь"
+            >
+              <RotateCcw className="size-4" />
+            </button>
+          )}
         </div>
       )}
     </div>

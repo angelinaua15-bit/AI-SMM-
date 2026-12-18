@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   ArrowUp,
   CalendarDays,
+  CalendarPlus,
   Check,
   Clapperboard,
   Copy,
@@ -17,6 +19,35 @@ import {
 } from "lucide-react";
 import type { Attachment, ClarifyingQuestion, ContentPlanItem, FeedTile } from "@/lib/utils";
 import { cn } from "@/lib/utils";
+
+/** Sends items to the calendar; returns a link to the month they landed in. */
+function useAddToCalendar() {
+  const [state, setState] = useState<{ busy: boolean; done?: string; error?: string }>({ busy: false });
+  async function add(items: Record<string, unknown>[]) {
+    setState({ busy: true });
+    try {
+      const res = await fetch("/api/calendar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Не вдалося додати");
+      setState({ busy: false, done: `/app/calendar${json.month ? `?m=${json.month}` : ""}` });
+    } catch (e) {
+      setState({ busy: false, error: e instanceof Error ? e.message : "Помилка" });
+    }
+  }
+  return { ...state, add };
+}
+
+function CalendarAdded({ href }: { href: string }) {
+  return (
+    <Link href={href} className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 hover:underline">
+      <Check className="size-3.5" /> У календарі · відкрити
+    </Link>
+  );
+}
 
 export function useCopy() {
   const [copied, setCopied] = useState(false);
@@ -200,6 +231,7 @@ function groupPlan(items: ContentPlanItem[]) {
 
 function PlanCard({ title, items, onAction }: { title: string; items: ContentPlanItem[]; onAction: (t: string) => void }) {
   const { copied, copy } = useCopy();
+  const cal = useAddToCalendar();
   const groups = groupPlan(items);
   return (
     <div className="glass overflow-hidden rounded-2xl">
@@ -208,10 +240,24 @@ function PlanCard({ title, items, onAction }: { title: string; items: ContentPla
           <CalendarDays className="size-4 shrink-0 text-champagne" />
           <span className="truncate font-semibold text-white">{title}</span>
         </div>
-        <button onClick={() => copy(planToText(title, items))} className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-white/60 hover:text-white">
-          {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />} {copied ? "Скопійовано" : "Копіювати"}
-        </button>
+        <div className="flex shrink-0 items-center gap-4">
+          {cal.done ? (
+            <CalendarAdded href={cal.done} />
+          ) : (
+            <button
+              onClick={() => cal.add(items as unknown as Record<string, unknown>[])}
+              disabled={cal.busy}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-white hover:underline disabled:opacity-50"
+            >
+              {cal.busy ? <Loader2 className="size-3.5 animate-spin" /> : <CalendarPlus className="size-3.5" />} У календар
+            </button>
+          )}
+          <button onClick={() => copy(planToText(title, items))} className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/60 hover:text-white">
+            {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />} {copied ? "Скопійовано" : "Копіювати"}
+          </button>
+        </div>
       </div>
+      {cal.error && <div className="px-5 pt-3 text-xs text-red-300">{cal.error}</div>}
       <div className="divide-y divide-white/[0.06]">
         {groups.map((g) => (
           <section key={g.day} className="px-4 py-4 md:px-5">
@@ -438,6 +484,12 @@ function PostCard({
   onAction: (t: string) => void;
 }) {
   const { copied, copy } = useCopy();
+  const cal = useAddToCalendar();
+  const [picking, setPicking] = useState(false);
+  const [date, setDate] = useState(() => {
+    const d = new Date(Date.now() + 864e5);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  });
   const tags = hashtags.map((h) => (h.startsWith("#") ? h : `#${h}`)).join(" ");
   return (
     <div className="glass ring-gradient overflow-hidden rounded-2xl">
@@ -471,6 +523,45 @@ function PostCard({
             className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.07] px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/[0.12]"
           >
             <Wand2 className="size-3.5" /> Згенерувати фото
+          </button>
+        )}
+        {cal.done ? (
+          <span className="inline-flex items-center px-1">
+            <CalendarAdded href={cal.done} />
+          </span>
+        ) : picking ? (
+          <span className="inline-flex items-center gap-1.5">
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="h-8 rounded-lg border border-white/15 bg-white/[0.04] px-2 text-xs text-white [color-scheme:dark] focus:outline-none"
+            />
+            <button
+              disabled={cal.busy}
+              onClick={() =>
+                cal.add([
+                  {
+                    date,
+                    platform,
+                    format,
+                    topic: caption.split("\n")[0].slice(0, 140),
+                    caption: `${caption}\n\n${tags}`.trim(),
+                    image_url,
+                  },
+                ])
+              }
+              className="inline-flex h-8 items-center gap-1 rounded-lg bg-white px-2.5 text-xs font-semibold text-ink-950 disabled:opacity-50"
+            >
+              {cal.busy ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />} Додати
+            </button>
+          </span>
+        ) : (
+          <button
+            onClick={() => setPicking(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.07] px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/[0.12]"
+          >
+            <CalendarPlus className="size-3.5" /> У календар
           </button>
         )}
         <button

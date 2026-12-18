@@ -55,6 +55,7 @@ export function ChatView({
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
   const greeted = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
 
   const scrollDown = useCallback((smooth = true) => {
     const el = scrollRef.current;
@@ -69,14 +70,16 @@ export function ChatView({
   useEffect(() => scrollDown(), [messages, scrollDown]);
 
   const run = useCallback(
-    async (payload: { message?: string; images?: string[]; greet?: boolean; deep?: boolean }) => {
+    async (payload: { message?: string; images?: string[]; greet?: boolean; deep?: boolean; regenerate?: boolean }) => {
       if (streaming) return;
       setStreaming(true);
       stickToBottom.current = true;
       const assistantId = `a-${Date.now()}`;
+      const ac = new AbortController();
+      abortRef.current = ac;
       setMessages((prev) => [
-        ...prev,
-        ...(payload.greet
+        ...(payload.regenerate && prev.at(-1)?.role === "assistant" ? prev.slice(0, -1) : prev),
+        ...(payload.greet || payload.regenerate
           ? []
           : [
               {
@@ -97,6 +100,7 @@ export function ChatView({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ conversationId, ...payload, deep: payload.deep ?? deep }),
+          signal: ac.signal,
         });
         if (!res.ok || !res.body) throw new Error(res.status === 401 ? "Сесія завершилась — увійдіть знову." : "Сервер недоступний");
 
@@ -129,11 +133,16 @@ export function ChatView({
           }
         }
       } catch (e) {
-        patch((m) => ({
-          ...m,
-          attachments: [...m.attachments, { kind: "error", message: e instanceof Error ? e.message : "Помилка з'єднання" }],
-        }));
+        if (ac.signal.aborted) {
+          patch((m) => ({ ...m, content: m.content ? `${m.content}\n\n_(зупинено)_` : "_(зупинено)_" }));
+        } else {
+          patch((m) => ({
+            ...m,
+            attachments: [...m.attachments, { kind: "error", message: e instanceof Error ? e.message : "Помилка з'єднання" }],
+          }));
+        }
       } finally {
+        abortRef.current = null;
         setStreaming(false);
         setActivity(null);
         router.refresh();
@@ -221,6 +230,11 @@ export function ChatView({
                 streaming={streaming && i === messages.length - 1 && m.role === "assistant"}
                 activity={i === messages.length - 1 ? activity : null}
                 onAction={(text) => run({ message: text })}
+                onRegenerate={
+                  !streaming && i === messages.length - 1 && m.role === "assistant" && i > 0
+                    ? () => run({ regenerate: true })
+                    : undefined
+                }
               />
             ))}
           </div>
@@ -245,6 +259,7 @@ export function ChatView({
           )}
           <Composer
             disabled={streaming}
+            onStop={() => abortRef.current?.abort()}
             deep={deep}
             onDeepChange={setDeep}
             onSend={(message, images) => run({ message, images })}

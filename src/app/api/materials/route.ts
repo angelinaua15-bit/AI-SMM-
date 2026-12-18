@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
 import { uploadToStorage } from "@/lib/storage";
+import { describeImage } from "@/lib/ai/openai";
+
+export const maxDuration = 60;
 
 const TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
@@ -28,9 +31,18 @@ export async function POST(req: Request) {
     if (file.size > 10 * 1024 * 1024) return NextResponse.json({ error: "Максимум 10 МБ" }, { status: 400 });
     try {
       const url = await uploadToStorage(user.id, await file.arrayBuffer(), ext, file.type, "materials");
+      // The AI looks at the photo once and writes what it shows, so it can pick the right photo later
+      const description = await describeImage(url);
       const { data, error } = await supabase
         .from("materials")
-        .insert({ user_id: user.id, business_id: businessId, kind: "image", title: title || file.name.replace(/\.[^.]+$/, ""), url })
+        .insert({
+          user_id: user.id,
+          business_id: businessId,
+          kind: "image",
+          title: title || file.name.replace(/\.[^.]+$/, ""),
+          content: description,
+          url,
+        })
         .select("*")
         .single();
       if (error) throw new Error(error.message);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowUp, Brain, Loader2, Paperclip, X } from "lucide-react";
+import { ArrowUp, Brain, Loader2, Paperclip, Square, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function Composer({
@@ -9,11 +9,13 @@ export function Composer({
   onSend,
   deep = false,
   onDeepChange,
+  onStop,
 }: {
   disabled: boolean;
   onSend: (text: string, images: string[]) => void;
   deep?: boolean;
   onDeepChange?: (v: boolean) => void;
+  onStop?: () => void;
 }) {
   const [text, setText] = useState("");
   const [images, setImages] = useState<string[]>([]);
@@ -120,6 +122,16 @@ export function Composer({
             <span className="hidden sm:inline">Думати довше</span>
           </button>
         )}
+        {disabled && onStop ? (
+          <button
+            onClick={onStop}
+            className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-ink-950 transition hover:bg-white/90"
+            aria-label="Зупинити"
+            title="Зупинити відповідь"
+          >
+            <Square className="size-3.5 fill-current" />
+          </button>
+        ) : (
         <button
           onClick={send}
           disabled={!canSend}
@@ -131,6 +143,7 @@ export function Composer({
         >
           {disabled ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-[18px]" />}
         </button>
+        )}
       </div>
       {error && <div className="px-3 pb-1 pt-1 text-xs text-red-300">{error}</div>}
     </div>

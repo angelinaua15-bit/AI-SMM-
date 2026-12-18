@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   BarChart3,
   Building2,
+  CalendarDays,
   Check,
   ChevronsUpDown,
   FolderOpen,
@@ -135,6 +136,7 @@ export function Sidebar({
   }
 
   const nav = [
+    { href: "/app/calendar", label: "Календар", icon: CalendarDays },
     { href: "/app/materials", label: "Матеріали", icon: FolderOpen },
     { href: "/app/library", label: "Медіатека", icon: Images },
     { href: "/app/analytics", label: "Аналітика", icon: BarChart3 },
