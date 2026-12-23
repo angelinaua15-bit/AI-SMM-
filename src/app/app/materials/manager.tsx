@@ -115,7 +115,7 @@ export function MaterialsManager({ initial }: { initial: Material[] }) {
         )}
       </div>
 
-      {error && <div className="mt-4 rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</div>}
+      {error && <div className="mt-4 rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-200 light:text-red-700">{error}</div>}
 
       {tab === "image" ? (
         <div className="mt-6">
@@ -159,7 +159,7 @@ export function MaterialsManager({ initial }: { initial: Material[] }) {
                       <button onClick={() => edit(m)} className="grid size-7 place-items-center on-media rounded-lg bg-black/60 text-white/85 hover:text-white" aria-label="Редагувати">
                         <Pencil className="size-3.5" />
                       </button>
-                      <button onClick={() => remove(m)} className="grid size-7 place-items-center on-media rounded-lg bg-black/60 text-white/85 hover:text-red-300" aria-label="Видалити">
+                      <button onClick={() => remove(m)} className="grid size-7 place-items-center on-media rounded-lg bg-black/60 text-white/85 hover:text-red-300 light:hover:text-red-700" aria-label="Видалити">
                         <Trash2 className="size-3.5" />
                       </button>
                     </div>
@@ -227,7 +227,7 @@ export function MaterialsManager({ initial }: { initial: Material[] }) {
               <article key={m.id} className="group rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4">
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="font-semibold text-white">{m.title}</h3>
-                  <button onClick={() => remove(m)} className="grid size-7 shrink-0 place-items-center rounded-lg text-white/40 hover:bg-white/5 hover:text-red-300" aria-label="Видалити">
+                  <button onClick={() => remove(m)} className="grid size-7 shrink-0 place-items-center rounded-lg text-white/40 hover:bg-white/5 hover:text-red-300 light:hover:text-red-700" aria-label="Видалити">
                     <Trash2 className="size-3.5" />
                   </button>
                 </div>

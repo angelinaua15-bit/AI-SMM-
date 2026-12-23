@@ -1,4 +1,5 @@
 import { BusinessForm } from "./form";
+import { DeleteAccount } from "./delete-account";
 import { MobileMenuButton } from "@/components/app/sidebar";
 import { getWorkspace } from "@/lib/workspace";
 import { businessToInput } from "@/lib/profile";
@@ -25,6 +26,7 @@ export default async function BusinessPage() {
           email={user.email || ""}
           canDelete={businesses.length > 1}
         />
+        <DeleteAccount email={user.email || ""} />
       </div>
     </div>
   );

@@ -83,12 +83,12 @@ export function BusinessForm({
       <div className="mt-8" key={tab}>
         <Fields value={value} onChange={setValue} />
       </div>
-      {error && <div className="mt-6 rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</div>}
+      {error && <div className="mt-6 rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-200 light:text-red-700">{error}</div>}
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-6">
         <div className="flex items-center gap-4">
           <span className="text-sm text-white/40">{email}</span>
           {canDelete && (
-            <button onClick={remove} className="inline-flex items-center gap-1.5 text-sm font-medium text-red-300/80 hover:text-red-300">
+            <button onClick={remove} className="inline-flex items-center gap-1.5 text-sm font-medium text-red-300/80 light:text-red-700 hover:text-red-300 light:hover:text-red-700">
               <Trash2 className="size-4" /> Видалити бізнес
             </button>
           )}

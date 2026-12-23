@@ -20,5 +20,14 @@ export async function GET(request: NextRequest) {
   }
 
   if (ok) return NextResponse.redirect(`${origin}${next}`);
-  return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent("Посилання недійсне або застаріле.")}`);
+  if (searchParams.get("error") || searchParams.get("error_description")) {
+    return NextResponse.redirect(
+      `${origin}/login?error=${encodeURIComponent("Не вдалося увійти через Google. Спробуйте ще раз або увійдіть через email.")}`,
+    );
+  }
+  // With email links the address is already confirmed by Supabase before this redirect;
+  // the code exchange fails when the link is opened in another browser or device.
+  return NextResponse.redirect(
+    `${origin}/login?error=${encodeURIComponent("Пошту підтверджено. Увійдіть з вашим email і паролем.")}`,
+  );
 }

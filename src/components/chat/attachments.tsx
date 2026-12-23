@@ -43,7 +43,7 @@ function useAddToCalendar() {
 
 function CalendarAdded({ href }: { href: string }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 hover:underline">
+    <Link href={href} className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 light:text-emerald-700 hover:underline">
       <Check className="size-3.5" /> У календарі · відкрити
     </Link>
   );
@@ -101,8 +101,8 @@ export function AttachmentView({ attachment: a, onAction }: { attachment: Attach
       return <FeedGridCard {...a} onAction={onAction} />;
     case "error":
       return (
-        <div className="flex items-start gap-3 rounded-2xl border border-amber-300/20 bg-amber-400/[0.07] p-4 text-sm text-amber-100/90">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-300" />
+        <div className="flex items-start gap-3 rounded-2xl border border-amber-300/20 bg-amber-400/[0.07] p-4 text-sm text-amber-100/90 light:text-amber-700">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-300 light:text-amber-700" />
           {a.message}
         </div>
       );
@@ -189,8 +189,8 @@ function VideoCard({ generationId, prompt, aspectRatio }: { generationId: string
 
   if (state.status === "failed") {
     return (
-      <div className="flex items-start gap-3 rounded-2xl border border-amber-300/20 bg-amber-400/[0.07] p-4 text-sm text-amber-100/90">
-        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-300" />
+      <div className="flex items-start gap-3 rounded-2xl border border-amber-300/20 bg-amber-400/[0.07] p-4 text-sm text-amber-100/90 light:text-amber-700">
+        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-300 light:text-amber-700" />
         Відео не вдалося згенерувати: {state.error || "спробуйте змінити опис"}.
       </div>
     );
@@ -257,7 +257,7 @@ function PlanCard({ title, items, onAction }: { title: string; items: ContentPla
           </button>
         </div>
       </div>
-      {cal.error && <div className="px-5 pt-3 text-xs text-red-300">{cal.error}</div>}
+      {cal.error && <div className="px-5 pt-3 text-xs text-red-300 light:text-red-700">{cal.error}</div>}
       <div className="divide-y divide-white/[0.06]">
         {groups.map((g) => (
           <section key={g.day} className="px-4 py-4 md:px-5">

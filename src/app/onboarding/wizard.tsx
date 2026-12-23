@@ -125,7 +125,7 @@ export function OnboardingWizard({ name, mode = "first" }: { name: string; mode?
             </div>
 
             {error && (
-              <div className="mt-6 rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</div>
+              <div className="mt-6 rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-200 light:text-red-700">{error}</div>
             )}
 
             <div className="mt-10 flex items-center justify-between gap-3 border-t border-white/[0.07] pt-6">

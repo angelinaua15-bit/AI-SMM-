@@ -122,7 +122,7 @@ export const RESPONSE_TOOLS: OpenAI.Responses.FunctionTool[] = [
     },
     required: ["title", "items"],
   }),
-  fn("write_post", "Готовий пост: підпис, хештеги, ідея візуалу, фото з матеріалів.", {
+  fn("write_post", "Готовий пост: підпис, хештеги і ОБОВ'ЯЗКОВО візуал — фото з матеріалів (image_url) або згенероване (image_prompt).", {
     type: "object",
     properties: {
       platform: { type: "string" },
@@ -132,6 +132,11 @@ export const RESPONSE_TOOLS: OpenAI.Responses.FunctionTool[] = [
       visual_idea: { type: "string" },
       best_time: { type: "string" },
       image_url: { type: "string", description: "URL фото з матеріалів клієнта, якщо підходить." },
+      image_prompt: {
+        type: "string",
+        description: "Якщо немає підходящого фото: детальний промпт англійською для генерації візуалу до поста.",
+      },
+      reference_image_url: { type: "string", description: "Фото з матеріалів як основа для згенерованого візуалу (продукт, інтер'єр)." },
     },
     required: ["platform", "format", "caption", "hashtags"],
   }),
@@ -162,7 +167,7 @@ async function usedToday(supabase: SupabaseClient, userId: string, kind: "image"
 export type ToolCtx = {
   supabase: SupabaseClient;
   userId: string;
-  conversationId: string;
+  conversationId: string | null;
   businessId: string | null;
 };
 
@@ -210,6 +215,19 @@ export async function runTool(name: string, rawArgs: string, ctx: ToolCtx): Prom
         return { attachments: [att], result: `Контент-план на ${att.items.length} позицій показано клієнту.` };
       }
       case "write_post": {
+        let imageUrl = typeof args.image_url === "string" && args.image_url.startsWith("http") ? args.image_url : undefined;
+        let note = "";
+        if (!imageUrl && typeof args.image_prompt === "string" && args.image_prompt.trim()) {
+          const used = await usedToday(ctx.supabase, ctx.userId, "image");
+          if (used < DAILY_IMAGE_LIMIT) {
+            const ratio = /stor|reel|сторіс|рілс/i.test(String(args.format || "")) ? "9:16" : "4:5";
+            try {
+              imageUrl = await generateOne(args.image_prompt, ratio, ctx, cleanRefs(args.reference_image_url));
+            } catch {
+              note = " Фото згенерувати не вдалося — клієнт може зробити це з календаря.";
+            }
+          } else note = " Денний ліміт фото вичерпано, пост без зображення.";
+        }
         const att: Attachment = {
           kind: "post",
           platform: String(args.platform || "Instagram"),
@@ -218,9 +236,12 @@ export async function runTool(name: string, rawArgs: string, ctx: ToolCtx): Prom
           hashtags: Array.isArray(args.hashtags) ? (args.hashtags as string[]) : [],
           visual_idea: args.visual_idea ? String(args.visual_idea) : undefined,
           best_time: args.best_time ? String(args.best_time) : undefined,
-          image_url: typeof args.image_url === "string" && args.image_url.startsWith("http") ? args.image_url : undefined,
+          image_url: imageUrl,
         };
-        return { attachments: [att], result: "Пост показано клієнту з кнопкою копіювання." };
+        return {
+          attachments: [att],
+          result: `Пост показано клієнту${imageUrl ? " разом із фото" : ""}, з кнопками копіювання і «У календар».${note}`,
+        };
       }
       default:
         return { attachments: [], result: `Невідомий інструмент ${name}` };
@@ -371,6 +392,13 @@ async function generateOne(prompt: string, ratio: string, ctx: ToolCtx, refs: st
     aspect_ratio: ratio,
   });
   return url;
+}
+
+/** One visual outside the chat (e.g. for a calendar item), with the daily limit applied. */
+export async function generateVisual(prompt: string, ratio: string, ctx: ToolCtx): Promise<string> {
+  const used = await usedToday(ctx.supabase, ctx.userId, "image");
+  if (used >= DAILY_IMAGE_LIMIT) throw new Error(`Денний ліміт зображень вичерпано (${DAILY_IMAGE_LIMIT}). Спробуйте завтра.`);
+  return generateOne(prompt, ratio, ctx);
 }
 
 async function generateImages(args: Params, ctx: ToolCtx): Promise<ToolResult> {

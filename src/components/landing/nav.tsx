@@ -25,9 +25,9 @@ export function LandingNav() {
       <div className="mx-auto flex h-18 max-w-[1400px] items-center justify-between px-5 md:px-8">
         <Logo />
         <nav className="hidden items-center gap-9 text-[14px] font-medium text-white/60 md:flex">
-          <a href="#features" className="transition hover:text-white">Можливості</a>
-          <a href="#how" className="transition hover:text-white">Як це працює</a>
-          <a href="#faq" className="transition hover:text-white">Питання</a>
+          <Link href="/#features" className="transition hover:text-white">Можливості</Link>
+          <Link href="/#how" className="transition hover:text-white">Як це працює</Link>
+          <Link href="/#faq" className="transition hover:text-white">Питання</Link>
         </nav>
         <div className="flex items-center gap-2">
           <ModeToggle />

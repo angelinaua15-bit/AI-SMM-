@@ -9,6 +9,8 @@ import {
   CalendarDays,
   Check,
   ChevronsUpDown,
+  FileText,
+  Palette,
   FolderOpen,
   Images,
   LogOut,
@@ -22,7 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
-import { ModeToggle, ThemeSwitcher } from "@/components/ui/theme-switcher";
+import { ModeSegment, ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { cn } from "@/lib/utils";
 
 type Conv = { id: string; title: string; updated_at: string; business_id: string | null };
@@ -286,7 +288,7 @@ export function Sidebar({
                         <button onClick={() => rename(c)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-white/80 hover:bg-white/5">
                           <Pencil className="size-3.5" /> Перейменувати
                         </button>
-                        <button onClick={() => remove(c)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-red-300 hover:bg-red-500/10">
+                        <button onClick={() => remove(c)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-red-300 light:text-red-700 hover:bg-red-500/10">
                           <Trash2 className="size-3.5" /> Видалити
                         </button>
                       </div>
@@ -298,21 +300,62 @@ export function Sidebar({
           ))}
         </div>
 
-        <div className="space-y-3 border-t border-white/[0.06] p-3">
-          <div className="flex items-center justify-between px-1">
-            <ModeToggle className="size-8" />
-            <ThemeSwitcher />
-          </div>
-          <div className="flex items-center gap-3 rounded-2xl bg-white/[0.03] p-2.5">
-            <div className="min-w-0 flex-1 truncate px-1 text-xs text-white/45">{email}</div>
-            <form action="/auth/signout" method="post">
-              <button className="grid size-8 place-items-center rounded-lg text-white/40 hover:bg-white/5 hover:text-white" title="Вийти" aria-label="Вийти">
-                <LogOut className="size-4" />
-              </button>
-            </form>
-          </div>
+        <div className="border-t border-white/[0.06] p-3">
+          <AccountMenu email={email} />
         </div>
       </aside>
     </>
+  );
+}
+
+/** Account row at the bottom of the sidebar; opens a small menu with appearance settings and sign-out. */
+function AccountMenu({ email }: { email: string }) {
+  const [open, setOpen] = useState(false);
+  const initial = (email[0] || "?").toUpperCase();
+  return (
+    <div className="relative">
+      {open && (
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          <div className="absolute inset-x-0 bottom-full z-20 mb-2 overflow-hidden rounded-2xl border border-white/10 bg-ink-900 p-2 shadow-2xl shadow-black/40">
+            <div className="px-2 pb-2 pt-1.5">
+              <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white/40">
+                <Palette className="size-3.5" /> Оформлення
+              </div>
+              <ModeSegment />
+              <div className="mt-3 flex items-center justify-between">
+                <span className="text-[13px] text-white/55">Колір</span>
+                <ThemeSwitcher />
+              </div>
+            </div>
+            <div className="my-1 h-px bg-white/[0.07]" />
+            <Link
+              href="/privacy"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-white/70 hover:bg-white/5 hover:text-white"
+            >
+              <FileText className="size-4" /> Конфіденційність і умови
+            </Link>
+            <form action="/auth/signout" method="post">
+              <button className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-white/70 hover:bg-white/5 hover:text-white">
+                <LogOut className="size-4" /> Вийти
+              </button>
+            </form>
+          </div>
+        </>
+      )}
+      <button
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center gap-3 rounded-2xl p-2 text-left transition hover:bg-white/[0.04]"
+      >
+        <span className="btn-primary grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold">{initial}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[13px] font-medium text-white/85">{email}</span>
+          <span className="block text-xs text-white/40">Акаунт і оформлення</span>
+        </span>
+        <ChevronsUpDown className="size-4 shrink-0 text-white/35" />
+      </button>
+    </div>
   );
 }

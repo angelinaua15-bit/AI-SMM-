@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Copy, MessageSquarePlus, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Download, ImagePlus, Loader2, MessageSquarePlus, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type CalendarItem = {
@@ -23,8 +23,8 @@ const MONTHS = ["Січень", "Лютий", "Березень", "Квітен�
 const WEEK = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"];
 const STATUS = {
   planned: { label: "Заплановано", dot: "bg-white/40", chip: "bg-white/[0.06] text-white/80" },
-  ready: { label: "Готово", dot: "bg-amber-300", chip: "bg-amber-300/15 text-amber-100" },
-  published: { label: "Опубліковано", dot: "bg-emerald-400", chip: "bg-emerald-400/15 text-emerald-100 line-through decoration-emerald-200/40" },
+  ready: { label: "Готово", dot: "bg-amber-300", chip: "bg-amber-300/15 text-amber-100 light:text-amber-700" },
+  published: { label: "Опубліковано", dot: "bg-emerald-400", chip: "bg-emerald-400/15 text-emerald-100 light:text-emerald-700 line-through decoration-emerald-200/40" },
 } as const;
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -206,10 +206,12 @@ export function CalendarBoard({ year, month, items: initial }: { year: number; m
             <div className="scrollbar-thin flex-1 space-y-5 overflow-y-auto p-5">
               <h2 className="text-xl font-semibold leading-snug text-white">{open.topic}</h2>
               {open.hook && <p className="text-sm italic text-white/55">«{open.hook}»</p>}
-              {open.image_url && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={open.image_url} alt="" className="aspect-[4/5] w-full max-w-xs rounded-2xl object-cover" />
-              )}
+              <PostImage
+                key={open.id}
+                itemId={open.id}
+                url={open.image_url}
+                onChange={(url) => setItems((list) => list.map((i) => (i.id === open.id ? { ...i, image_url: url } : i)))}
+              />
               {open.caption && (
                 <div className="rounded-2xl bg-white/[0.04] p-4">
                   <div className="whitespace-pre-wrap text-sm leading-relaxed text-white/80">{open.caption}</div>
@@ -246,12 +248,12 @@ export function CalendarBoard({ year, month, items: initial }: { year: number; m
                   type="date"
                   value={open.date}
                   onChange={(e) => e.target.value && update(open.id, { date: e.target.value })}
-                  className="h-11 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-sm text-white [color-scheme:dark] focus:border-white/30 focus:outline-none"
+                  className="h-11 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-sm text-white focus:border-white/30 focus:outline-none"
                 />
               </div>
             </div>
             <div className="flex items-center justify-between gap-3 border-t border-white/[0.07] p-4">
-              <button onClick={() => remove(open.id)} className="inline-flex items-center gap-1.5 text-sm font-medium text-red-300/80 hover:text-red-300">
+              <button onClick={() => remove(open.id)} className="inline-flex items-center gap-1.5 text-sm font-medium text-red-500 hover:text-red-400">
                 <Trash2 className="size-4" /> Прибрати
               </button>
               <Link
@@ -281,6 +283,115 @@ function EmptyState() {
       >
         Скласти контент-план
       </Link>
+    </div>
+  );
+}
+
+/** The post's picture in the drawer: show it, or generate / upload one when it is missing. */
+function PostImage({ itemId, url, onChange }: { itemId: string; url: string | null; onChange: (url: string | null) => void }) {
+  const [busy, setBusy] = useState<"gen" | "upload" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(next: string | null) {
+    onChange(next);
+    await fetch(`/api/calendar/${itemId}`, { method: "PATCH", body: JSON.stringify({ image_url: next }) });
+  }
+
+  async function generate() {
+    setBusy("gen");
+    setError(null);
+    try {
+      const res = await fetch(`/api/calendar/${itemId}/image`, { method: "POST" });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Не вдалося згенерувати фото");
+      onChange(json.url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Помилка");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function upload(file: File) {
+    setBusy("upload");
+    setError(null);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch("/api/upload", { method: "POST", body: form });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Не вдалося завантажити фото");
+      await save(json.url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Помилка");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const uploadBtn = (label: string) => (
+    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/12 px-3.5 py-2 text-[13px] font-medium text-white/80 transition hover:border-white/30">
+      {busy === "upload" ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />} {label}
+      <input
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="hidden"
+        disabled={!!busy}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) upload(f);
+          e.target.value = "";
+        }}
+      />
+    </label>
+  );
+
+  return (
+    <div>
+      {url ? (
+        <div className="space-y-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={url} alt="" className="aspect-[4/5] w-full max-w-xs rounded-2xl object-cover" />
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              download
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/12 px-3.5 py-2 text-[13px] font-medium text-white/80 transition hover:border-white/30"
+            >
+              <Download className="size-4" /> Завантажити
+            </a>
+            <button
+              onClick={generate}
+              disabled={!!busy}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/12 px-3.5 py-2 text-[13px] font-medium text-white/80 transition hover:border-white/30 disabled:opacity-50"
+            >
+              {busy === "gen" ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />} Інше фото
+            </button>
+            {uploadBtn("Своє фото")}
+          </div>
+        </div>
+      ) : (
+        <div className="flex aspect-[4/3] w-full max-w-xs flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-5 text-center">
+          {busy === "gen" ? (
+            <>
+              <Loader2 className="size-7 animate-spin text-white/50" />
+              <p className="text-sm text-white/60">Генерую фото до поста… це до хвилини</p>
+            </>
+          ) : (
+            <>
+              <ImagePlus className="size-7 text-white/40" />
+              <p className="text-sm text-white/60">У цього поста ще немає фото</p>
+              <button onClick={generate} disabled={!!busy} className="btn-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold">
+                <Sparkles className="size-4" /> Згенерувати фото
+              </button>
+              {uploadBtn("Завантажити своє")}
+            </>
+          )}
+        </div>
+      )}
+      {error && <p className="mt-2 text-sm text-red-500">{error}</p>}
     </div>
   );
 }

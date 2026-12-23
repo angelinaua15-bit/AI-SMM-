@@ -35,7 +35,7 @@ export default function ResetPasswordPage() {
           <Label hint="мінімум 8 символів">Пароль</Label>
           <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
         </div>
-        {error && <div className="rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</div>}
+        {error && <div className="rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-200 light:text-red-700">{error}</div>}
         <Button type="submit" size="lg" variant="light" loading={loading} className="w-full rounded-2xl">
           Зберегти пароль
         </Button>

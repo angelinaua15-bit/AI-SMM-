@@ -145,7 +145,7 @@ export function Composer({
         </button>
         )}
       </div>
-      {error && <div className="px-3 pb-1 pt-1 text-xs text-red-300">{error}</div>}
+      {error && <div className="px-3 pb-1 pt-1 text-xs text-red-300 light:text-red-700">{error}</div>}
     </div>
   );
 }

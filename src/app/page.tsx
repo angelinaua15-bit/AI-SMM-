@@ -1,8 +1,7 @@
-import Link from "next/link";
-import { ArrowUpRight, Check, Play, Sparkles } from "lucide-react";
-import { Logo } from "@/components/ui/logo";
+import { Check, Play, Sparkles } from "lucide-react";
 import { Marquee, Reveal } from "@/components/ui/motion";
 import { LandingNav } from "@/components/landing/nav";
+import { SiteFooter } from "@/components/site-footer";
 import { PromptBar } from "@/components/landing/prompt-bar";
 import {
   CtaSection,
@@ -11,7 +10,6 @@ import {
   HowSection,
 } from "@/components/landing/info-sections";
 import { photo, type PhotoKey } from "@/lib/photos";
-import { APP_NAME } from "@/lib/utils";
 
 /* eslint-disable @next/next/no-img-element */
 
@@ -197,19 +195,7 @@ export default function Landing() {
       <FaqSection />
       <CtaSection />
 
-      <footer className="mx-auto flex max-w-[1400px] flex-col items-center justify-between gap-6 px-5 py-12 text-sm text-white/40 md:flex-row md:px-8">
-        <Logo />
-        <div className="flex gap-6">
-          <a href="#features" className="hover:text-white">Можливості</a>
-          <a href="#faq" className="hover:text-white">Питання</a>
-          <Link href="/login" className="inline-flex items-center gap-1 hover:text-white">
-            Увійти <ArrowUpRight className="size-3.5" />
-          </Link>
-        </div>
-        <span>
-          © {new Date().getFullYear()} {APP_NAME}
-        </span>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }
