@@ -59,6 +59,17 @@ export function AuthForm({ mode }: { mode: "login" | "register" | "forgot" }) {
     setOauthLoading(provider);
     setError(null);
     try {
+      // Ask Supabase first whether this provider is switched on, so people never land on a raw error page.
+      const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+      if (base && key) {
+        const settings = await fetch(`${base}/auth/v1/settings`, { headers: { apikey: key } })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null);
+        if (settings?.external && settings.external[provider] === false) {
+          throw new Error("provider is not enabled");
+        }
+      }
       const supabase = createClient();
       const target = mode === "register" ? "/onboarding" : next;
       const { error } = await supabase.auth.signInWithOAuth({
