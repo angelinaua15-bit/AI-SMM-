@@ -11,8 +11,16 @@ const ERRORS: Record<string, string> = {
   "Invalid login credentials": "Невірний email або пароль.",
   "User already registered": "Користувач з таким email вже існує. Увійдіть.",
   "Email not confirmed": "Підтвердіть email — ми надіслали лист на вашу пошту.",
-  "provider is not enabled": "Вхід через Google ще не увімкнено. Спробуйте email або напишіть нам.",
+  "provider is not enabled": "Цей спосіб входу ще не увімкнено. Спробуйте email або напишіть нам.",
 };
+
+function AppleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden>
+      <path d="M16.37 12.62c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.97.9-3.76 2.28-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.39 0 1.78.74 2.99.72 1.24-.02 2.02-1.12 2.77-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.39-3.69zM14.1 5.86c.63-.77 1.06-1.83.94-2.9-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.27z" />
+    </svg>
+  );
+}
 
 function GoogleIcon() {
   return (
@@ -45,26 +53,26 @@ export function AuthForm({ mode }: { mode: "login" | "register" | "forgot" }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(params.get("error"));
   const [sent, setSent] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState<"google" | "apple" | null>(null);
 
-  async function google() {
-    setGoogleLoading(true);
+  async function oauth(provider: "google" | "apple") {
+    setOauthLoading(provider);
     setError(null);
     try {
       const supabase = createClient();
       const target = mode === "register" ? "/onboarding" : next;
       const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
+        provider,
         options: {
           redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(target)}`,
-          queryParams: { prompt: "select_account" },
+          ...(provider === "google" ? { queryParams: { prompt: "select_account" } } : {}),
         },
       });
       if (error) throw error;
-      // the browser is now leaving for Google
+      // the browser is now leaving for the provider
     } catch (err) {
       setError(translate(err instanceof Error ? err.message : String(err)));
-      setGoogleLoading(false);
+      setOauthLoading(null);
     }
   }
 
@@ -198,15 +206,26 @@ export function AuthForm({ mode }: { mode: "login" | "register" | "forgot" }) {
             або продовжити через
             <span className="h-px flex-1 bg-white/10" />
           </div>
-          <button
-            type="button"
-            onClick={google}
-            disabled={googleLoading}
-            className="flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-white/12 bg-white/[0.03] text-[15px] font-semibold text-white transition hover:border-white/25 hover:bg-white/[0.06] disabled:opacity-60"
-          >
-            {googleLoading ? <span className="size-5 animate-spin rounded-full border-2 border-white/20 border-t-white" /> : <GoogleIcon />}
-            Google
-          </button>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => oauth("google")}
+              disabled={!!oauthLoading}
+              className="flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-white/12 bg-white/[0.03] text-[15px] font-semibold text-white transition hover:border-white/25 hover:bg-white/[0.06] disabled:opacity-60"
+            >
+              {oauthLoading === "google" ? <span className="size-5 animate-spin rounded-full border-2 border-white/20 border-t-white" /> : <GoogleIcon />}
+              Google
+            </button>
+            <button
+              type="button"
+              onClick={() => oauth("apple")}
+              disabled={!!oauthLoading}
+              className="flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-white/12 bg-white/[0.03] text-[15px] font-semibold text-white transition hover:border-white/25 hover:bg-white/[0.06] disabled:opacity-60"
+            >
+              {oauthLoading === "apple" ? <span className="size-5 animate-spin rounded-full border-2 border-white/20 border-t-white" /> : <AppleIcon />}
+              Apple
+            </button>
+          </div>
         </>
       )}
 

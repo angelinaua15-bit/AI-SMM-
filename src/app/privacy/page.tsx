@@ -16,7 +16,7 @@ export default function Page() {
 
       <h2>Які дані ми збираємо</h2>
       <ul>
-        <li>Дані акаунта: email, ім&apos;я, а при вході через Google — ім&apos;я, email і фото профілю Google.</li>
+        <li>Дані акаунта: email, ім&apos;я, а при вході через Google чи Apple — ім&apos;я та email з цього акаунта (Apple може передати прихований email).</li>
         <li>Дані про бізнес, які ви вводите: назва, ніша, опис, аудиторія, цілі, посилання на соцмережі.</li>
         <li>Матеріали, які ви завантажуєте: фото й тексти.</li>
         <li>Повідомлення в чаті та створений контент: тексти, контент-плани, зображення, відео, записи календаря.</li>
@@ -42,7 +42,7 @@ export default function Page() {
         <li>Vercel — хостинг сайту;</li>
         <li>OpenAI — генерація текстів і зображень, аналіз фото;</li>
         <li>Kling AI — генерація відео;</li>
-        <li>Google — вхід через Google; Meta — публікація в Instagram і Facebook, якщо ви їх підключили.</li>
+        <li>Google і Apple — вхід через їхні акаунти; Meta — публікація в Instagram і Facebook, якщо ви їх підключили.</li>
       </ul>
 
       <h2>Зберігання і безпека</h2>
@@ -67,7 +67,7 @@ export default function Page() {
       </p>
       <h3>Data we collect</h3>
       <ul>
-        <li>Account data: email and name; with Google Sign-In, your Google name, email and profile picture.</li>
+        <li>Account data: email and name; with Google or Apple sign-in, the name and email of that account (Apple may share a private relay email).</li>
         <li>Business information you enter: name, niche, description, audience, goals and social media links.</li>
         <li>Materials you upload (photos and texts), chat messages and generated content (texts, plans, images, videos, calendar items).</li>
         <li>
@@ -85,7 +85,7 @@ export default function Page() {
       <h3>Processors</h3>
       <p>
         Supabase (database, authentication and file storage, EU region), Vercel (hosting), OpenAI (text and image
-        generation, image analysis), Kling AI (video generation), Google (sign-in) and Meta (publishing to Instagram and
+        generation, image analysis), Kling AI (video generation), Google and Apple (sign-in) and Meta (publishing to Instagram and
         Facebook, if connected).
       </p>
       <h3>Retention, security and your rights</h3>

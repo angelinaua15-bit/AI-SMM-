@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
   if (ok) return NextResponse.redirect(`${origin}${next}`);
   if (searchParams.get("error") || searchParams.get("error_description")) {
     return NextResponse.redirect(
-      `${origin}/login?error=${encodeURIComponent("Не вдалося увійти через Google. Спробуйте ще раз або увійдіть через email.")}`,
+      `${origin}/login?error=${encodeURIComponent("Не вдалося увійти через Google чи Apple. Спробуйте ще раз або увійдіть через email.")}`,
     );
   }
   // With email links the address is already confirmed by Supabase before this redirect;
