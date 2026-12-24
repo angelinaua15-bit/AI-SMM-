@@ -147,6 +147,66 @@ export async function listInstagramAccounts(userToken: string): Promise<IgAccoun
   return out;
 }
 
+type DebugToken = {
+  data?: {
+    is_valid?: boolean;
+    scopes?: string[];
+    granular_scopes?: { scope: string; target_ids?: string[] }[];
+  };
+};
+
+/** What the token was granted: Meta lists the exact Instagram / Page ids per permission. */
+export async function inspectToken(token: string) {
+  const res = await graph<DebugToken>("/debug_token", {
+    input_token: token,
+    access_token: `${META.appId}|${process.env.META_APP_SECRET}`,
+  });
+  return res.data || {};
+}
+
+/**
+ * Finds the granted Instagram accounts. First through Facebook Pages (needs pages_show_list);
+ * then, for Facebook Login for Business configurations that grant the Instagram account itself,
+ * through the ids Meta attaches to the Instagram permissions of the token.
+ */
+export async function findInstagramAccounts(token: string): Promise<{ accounts: IgAccount[]; scopes: string[] }> {
+  let accounts: IgAccount[] = [];
+  try {
+    accounts = await listInstagramAccounts(token);
+  } catch {
+    // no pages_show_list: fall through
+  }
+  let scopes: string[] = [];
+  if (!accounts.length) {
+    const info = await inspectToken(token).catch(() => ({}) as DebugToken["data"] & object);
+    scopes = (info as { scopes?: string[] }).scopes || [];
+    const ids = new Set<string>();
+    for (const g of (info as { granular_scopes?: { scope: string; target_ids?: string[] }[] }).granular_scopes || []) {
+      if (g.scope.startsWith("instagram")) for (const id of g.target_ids || []) ids.add(id);
+    }
+    for (const id of ids) {
+      try {
+        const ig = await graph<{ id: string; username?: string; name?: string; profile_picture_url?: string }>(`/${id}`, {
+          access_token: token,
+          fields: "id,username,name,profile_picture_url",
+        });
+        accounts.push({
+          externalId: ig.id,
+          username: ig.username || null,
+          name: ig.name || null,
+          avatarUrl: ig.profile_picture_url || null,
+          pageId: null,
+          token,
+          isPageToken: false,
+        });
+      } catch {
+        // id is not an Instagram account we can read
+      }
+    }
+  }
+  return { accounts, scopes };
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function waitForContainer(id: string, token: string, maxMs: number) {

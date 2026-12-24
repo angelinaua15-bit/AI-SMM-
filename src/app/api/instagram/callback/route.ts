@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getUser } from "@/lib/supabase/server";
-import { exchangeCode, listInstagramAccounts, MetaError } from "@/lib/meta";
+import { exchangeCode, findInstagramAccounts, MetaError } from "@/lib/meta";
 import { saveAccount } from "@/lib/instagram";
 import { seal } from "@/lib/secret-box";
 
@@ -35,10 +35,11 @@ export async function GET(req: NextRequest) {
 
   try {
     const { token, expiresAt } = await exchangeCode(code);
-    const accounts = await listInstagramAccounts(token);
+    const { accounts, scopes } = await findInstagramAccounts(token);
     if (!accounts.length) {
       return back(
-        "Не знайшли Instagram-акаунт. Він має бути професійним (Business або Creator) і прив'язаним до Facebook-сторінки, яку ви вибрали.",
+        "Не знайшли Instagram-акаунт. Під час входу позначте свій Instagram галочкою; він має бути професійним (Business або Creator)." +
+          (scopes.length ? ` Надані дозволи: ${scopes.join(", ")}.` : ""),
       );
     }
     if (accounts.length === 1) {
