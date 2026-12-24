@@ -6,7 +6,7 @@ import "server-only";
  */
 export const META = {
   appId: process.env.META_APP_ID || "920745017763565",
-  configId: process.env.META_CONFIG_ID || "2064424910873164",
+  configId: process.env.META_CONFIG_ID || "2445567559534040",
   redirectUri: process.env.META_REDIRECT_URI || "https://www.medialux.site/api/instagram/callback",
   graph: `https://graph.facebook.com${process.env.META_GRAPH_VERSION ? `/${process.env.META_GRAPH_VERSION}` : ""}`,
 };
