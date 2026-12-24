@@ -16,7 +16,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/app/cal
   const last = new Date(y, mo, 0).getDate();
   const to = `${y}-${pad(mo)}-${pad(last)}`;
 
-  const [{ data: items }, { count: upcoming }] = await Promise.all([
+  const [{ data: items }, { count: upcoming }, { data: ig }] = await Promise.all([
     supabase
       .from("calendar_items")
       .select("*")
@@ -31,6 +31,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/app/cal
       .eq("business_id", active.id)
       .neq("status", "published")
       .gte("date", `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`),
+    supabase.from("social_accounts").select("username").eq("business_id", active.id).eq("provider", "instagram").maybeSingle(),
   ]);
 
   return (
@@ -44,7 +45,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/app/cal
           Публікації {active.name}. Додавайте їх з контент-плану чи поста в чаті й позначайте, що вже опубліковано
           {upcoming ? ` · попереду ${upcoming}` : ""}.
         </p>
-        <CalendarBoard key={`${active.id}-${y}-${mo}`} year={y} month={mo} items={(items ?? []) as CalendarItem[]} />
+        <CalendarBoard key={`${active.id}-${y}-${mo}`} year={y} month={mo} items={(items ?? []) as CalendarItem[]} instagram={ig?.username ?? null} />
       </div>
     </div>
   );

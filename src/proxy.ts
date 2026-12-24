@@ -5,6 +5,18 @@ const PROTECTED = ["/app", "/onboarding"];
 const AUTH_PAGES = ["/login", "/register"];
 
 export async function proxy(request: NextRequest) {
+  // One address for production: Instagram login, cookies and Meta checks all expect www.medialux.site.
+  const canonical = process.env.CANONICAL_HOST || "www.medialux.site";
+  const host = request.headers.get("host") || "";
+  const shouldMove = host === canonical.replace(/^www\./, "") || host.endsWith(".vercel.app");
+  if (process.env.VERCEL_ENV === "production" && host !== canonical && shouldMove) {
+    const url = request.nextUrl.clone();
+    url.protocol = "https:";
+    url.host = canonical;
+    url.port = "";
+    return NextResponse.redirect(url, 308);
+  }
+
   // A confirmation / sign-in link that landed on a page instead of the callback
   // (happens when Supabase falls back to the Site URL): finish it properly.
   const code = request.nextUrl.searchParams.get("code");

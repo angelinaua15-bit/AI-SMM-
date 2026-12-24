@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Copy, Download, ImagePlus, Loader2, MessageSquarePlus, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Download, ExternalLink, Send, ImagePlus, Loader2, MessageSquarePlus, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type CalendarItem = {
@@ -17,6 +17,10 @@ export type CalendarItem = {
   caption: string | null;
   image_url: string | null;
   status: "planned" | "ready" | "published";
+  video_url?: string | null;
+  published_at?: string | null;
+  external_permalink?: string | null;
+  publish_error?: string | null;
 };
 
 const MONTHS = ["Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень", "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"];
@@ -29,7 +33,17 @@ const STATUS = {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export function CalendarBoard({ year, month, items: initial }: { year: number; month: number; items: CalendarItem[] }) {
+export function CalendarBoard({
+  year,
+  month,
+  items: initial,
+  instagram,
+}: {
+  year: number;
+  month: number;
+  items: CalendarItem[];
+  instagram?: string | null;
+}) {
   const router = useRouter();
   const [items, setItems] = useState(initial);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -212,6 +226,12 @@ export function CalendarBoard({ year, month, items: initial }: { year: number; m
                 url={open.image_url}
                 onChange={(url) => setItems((list) => list.map((i) => (i.id === open.id ? { ...i, image_url: url } : i)))}
               />
+              <PublishBox
+                key={`pub-${open.id}`}
+                item={open}
+                instagram={instagram}
+                onPublished={(patch) => setItems((list) => list.map((i) => (i.id === open.id ? { ...i, ...patch } : i)))}
+              />
               {open.caption && (
                 <div className="rounded-2xl bg-white/[0.04] p-4">
                   <div className="whitespace-pre-wrap text-sm leading-relaxed text-white/80">{open.caption}</div>
@@ -391,6 +411,83 @@ function PostImage({ itemId, url, onChange }: { itemId: string; url: string | nu
           )}
         </div>
       )}
+      {error && <p className="mt-2 text-sm text-red-500">{error}</p>}
+    </div>
+  );
+}
+
+/** "Publish to Instagram" for one calendar item, or a hint to connect Instagram first. */
+function PublishBox({
+  item,
+  instagram,
+  onPublished,
+}: {
+  item: CalendarItem;
+  instagram?: string | null;
+  onPublished: (patch: Partial<CalendarItem>) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(item.publish_error ?? null);
+  const isInstagram = /instagram|інстаграм/i.test(item.platform);
+
+  if (!isInstagram) return null;
+
+  if (item.status === "published" && item.published_at) {
+    return (
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4 text-sm">
+        <span className="font-medium text-emerald-300 light:text-emerald-700">
+          Опубліковано в Instagram {new Date(item.published_at).toLocaleString("uk-UA", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}
+        </span>
+        {item.external_permalink && (
+          <a href={item.external_permalink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-white underline-offset-4 hover:underline">
+            Відкрити <ExternalLink className="size-3.5" />
+          </a>
+        )}
+      </div>
+    );
+  }
+
+  if (!instagram) {
+    return (
+      <a
+        href="/app/business"
+        className="flex items-center justify-between gap-3 rounded-2xl border border-dashed border-white/15 p-4 text-sm text-white/60 transition hover:border-white/30 hover:text-white"
+      >
+        Щоб публікувати одним натиском, підключіть Instagram у профілі бізнесу
+        <ChevronRight className="size-4 shrink-0" />
+      </a>
+    );
+  }
+
+  const canPublish = Boolean(item.image_url || item.video_url);
+
+  async function publish() {
+    if (!window.confirm(`Опублікувати цей пост в Instagram @${instagram} зараз?`)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/instagram/publish", { method: "POST", body: JSON.stringify({ itemId: item.id }) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Не вдалося опублікувати");
+      onPublished({ status: "published", published_at: new Date().toISOString(), external_permalink: json.permalink, publish_error: null });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Помилка");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div>
+      <button
+        onClick={publish}
+        disabled={busy || !canPublish}
+        className="btn-primary inline-flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-semibold disabled:opacity-50"
+      >
+        {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+        {busy ? "Публікую… до хвилини" : `Опублікувати в Instagram @${instagram}`}
+      </button>
+      {!canPublish && <p className="mt-2 text-xs text-white/45">Спершу додайте фото до поста — вище.</p>}
       {error && <p className="mt-2 text-sm text-red-500">{error}</p>}
     </div>
   );
