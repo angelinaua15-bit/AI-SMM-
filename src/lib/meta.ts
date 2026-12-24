@@ -150,6 +150,7 @@ export async function listInstagramAccounts(userToken: string): Promise<IgAccoun
 type DebugToken = {
   data?: {
     is_valid?: boolean;
+    type?: string;
     scopes?: string[];
     granular_scopes?: { scope: string; target_ids?: string[] }[];
   };
@@ -169,7 +170,9 @@ export async function inspectToken(token: string) {
  * then, for Facebook Login for Business configurations that grant the Instagram account itself,
  * through the ids Meta attaches to the Instagram permissions of the token.
  */
-export async function findInstagramAccounts(token: string): Promise<{ accounts: IgAccount[]; scopes: string[] }> {
+export async function findInstagramAccounts(
+  token: string,
+): Promise<{ accounts: IgAccount[]; scopes: string[]; diagnostics: string }> {
   let accounts: IgAccount[] = [];
   try {
     accounts = await listInstagramAccounts(token);
@@ -177,13 +180,16 @@ export async function findInstagramAccounts(token: string): Promise<{ accounts: 
     // no pages_show_list: fall through
   }
   let scopes: string[] = [];
+  const notes: string[] = [];
   if (!accounts.length) {
-    const info = await inspectToken(token).catch(() => ({}) as DebugToken["data"] & object);
-    scopes = (info as { scopes?: string[] }).scopes || [];
+    const info: NonNullable<DebugToken["data"]> = await inspectToken(token).catch(() => ({}));
+    scopes = info.scopes || [];
+    if (info.type) notes.push(`тип токена: ${info.type}`);
     const ids = new Set<string>();
-    for (const g of (info as { granular_scopes?: { scope: string; target_ids?: string[] }[] }).granular_scopes || []) {
+    for (const g of info.granular_scopes || []) {
       if (g.scope.startsWith("instagram")) for (const id of g.target_ids || []) ids.add(id);
     }
+    notes.push(`акаунтів у дозволах: ${ids.size}`);
     for (const id of ids) {
       try {
         const ig = await graph<{ id: string; username?: string; name?: string; profile_picture_url?: string }>(`/${id}`, {
@@ -199,12 +205,12 @@ export async function findInstagramAccounts(token: string): Promise<{ accounts: 
           token,
           isPageToken: false,
         });
-      } catch {
-        // id is not an Instagram account we can read
+      } catch (e) {
+        notes.push(`${id}: ${e instanceof Error ? e.message : "недоступний"}`);
       }
     }
   }
-  return { accounts, scopes };
+  return { accounts, scopes, diagnostics: notes.join("; ") };
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

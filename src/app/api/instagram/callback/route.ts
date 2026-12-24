@@ -35,11 +35,12 @@ export async function GET(req: NextRequest) {
 
   try {
     const { token, expiresAt } = await exchangeCode(code);
-    const { accounts, scopes } = await findInstagramAccounts(token);
+    const { accounts, scopes, diagnostics } = await findInstagramAccounts(token);
     if (!accounts.length) {
       return back(
         "Не знайшли Instagram-акаунт. Під час входу позначте свій Instagram галочкою; він має бути професійним (Business або Creator)." +
-          (scopes.length ? ` Надані дозволи: ${scopes.join(", ")}.` : ""),
+          (scopes.length ? ` Надані дозволи: ${scopes.join(", ")}.` : "") +
+          (diagnostics ? ` Деталі: ${diagnostics}.` : ""),
       );
     }
     if (accounts.length === 1) {
